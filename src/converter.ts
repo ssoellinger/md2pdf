@@ -250,6 +250,14 @@ export function toInches(value: string): number {
   }
 }
 
+// Puppeteer (used by the VS Code extension) defines ISO sizes in exact millimeters;
+// Electron's named sizes are rounded inches, so pass explicit dimensions instead.
+const PAPER_INCHES: Record<string, { width: number; height: number }> = {
+  A3: { width: 297 / 25.4, height: 420 / 25.4 },
+  A4: { width: 210 / 25.4, height: 297 / 25.4 },
+  A5: { width: 148 / 25.4, height: 210 / 25.4 },
+};
+
 /** Builds Electron webContents.printToPDF() options from settings. */
 export function buildElectronPdfOptions(s: Settings): import('electron').PrintToPDFOptions {
   return {
@@ -260,7 +268,7 @@ export function buildElectronPdfOptions(s: Settings): import('electron').PrintTo
     printBackground: s.printBackground,
     scale: s.scale,
     pageRanges: s.pageRanges || undefined,
-    pageSize: s.format as import('electron').PrintToPDFOptions['pageSize'],
+    pageSize: PAPER_INCHES[s.format] || (s.format as import('electron').PrintToPDFOptions['pageSize']),
     margins: {
       top: toInches(s.margin.top),
       bottom: toInches(s.margin.bottom),
