@@ -1,0 +1,59 @@
+{
+  "name": "md2pdf",
+  "productName": "Markdown zu PDF",
+  "version": "1.0.0",
+  "description": "Markdown in PDF umwandeln - ohne VS Code",
+  "main": "dist/main.js",
+  "license": "MIT",
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "npm run build && electron .",
+    "dist": "npm run build && electron-builder --win portable",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@vscode/markdown-it-katex": "^1.1.2",
+    "emoji-images": "^0.1.1",
+    "highlight.js": "^11.11.1",
+    "js-yaml": "^4.1.1",
+    "katex": "^0.16.45",
+    "markdown-it": "^14.1.1",
+    "markdown-it-container": "^4.0.0",
+    "markdown-it-emoji": "^3.0.0",
+    "markdown-it-plantuml": "^1.4.1",
+    "mermaid": "^11.4.0",
+    "plantuml-encoder": "^1.4.0"
+  },
+  "build": {
+    "appId": "com.md2pdf.app",
+    "productName": "Markdown zu PDF",
+    "files": [
+      "dist/**",
+      "ui/**",
+      "styles/**",
+      "template/**",
+      "data/**",
+      "build/icon.png",
+      "package.json"
+    ],
+    "win": {
+      "target": "portable",
+      "icon": "assets/icon.png"
+    },
+    "portable": {
+      "artifactName": "MarkdownZuPDF.exe"
+    },
+    "directories": {
+      "output": "release"
+    }
+  },
+  "devDependencies": {
+    "@types/js-yaml": "^4.0.9",
+    "@types/markdown-it": "^14.2.0",
+    "@types/node": "^26.6.11",
+    "electron": "^45.6.2",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2"
+  }
+}

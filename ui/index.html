@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'">
+<title>Markdown zu PDF</title>
+<style>
+  :root {
+    --paper: #f6f4ef; --ink: #1f1d1a; --muted: #6f6a61; --line: #d9d4c9;
+    --accent: #c2410c; --accent-soft: #fbe6da; --ok: #2f7d4f; --err: #b42318; --card: #fffdf9;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font: 14px/1.45 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+    background: var(--paper); color: var(--ink);
+    display: flex; flex-direction: column; padding: 22px 24px 18px; gap: 16px;
+    user-select: none;
+  }
+  header h1 { margin: 0; font: 600 22px/1.2 "Segoe UI Variable Display", "Segoe UI", sans-serif; letter-spacing: -0.01em; }
+  header p { margin: 4px 0 0; color: var(--muted); }
+
+  #drop {
+    flex: 0 0 auto; border: 2px dashed var(--line); border-radius: 14px; background: var(--card);
+    padding: 34px 20px; text-align: center; cursor: pointer; transition: border-color .15s, background .15s;
+  }
+  #drop:hover, #drop:focus-visible { border-color: var(--accent); outline: none; }
+  #drop.over { border-color: var(--accent); background: var(--accent-soft); }
+  #drop .icon { width: 46px; height: 56px; margin: 0 auto 12px; position: relative; border: 2px solid var(--ink); border-radius: 4px 14px 4px 4px; }
+  #drop .icon::after { content: "PDF"; position: absolute; left: -8px; bottom: 8px; background: var(--accent); color: #fff; font: 700 10px/1 sans-serif; padding: 3px 5px; border-radius: 3px; letter-spacing: .05em; }
+  #drop strong { display: block; font-size: 16px; }
+  #drop span { color: var(--muted); }
+
+  .options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; }
+  .options label { display: flex; flex-direction: column; gap: 4px; color: var(--muted); font-size: 12px; }
+  .options select, .options .folder {
+    font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line);
+    border-radius: 8px; padding: 6px 8px;
+  }
+  .options .check { flex-direction: row; align-items: center; gap: 8px; font-size: 13px; color: var(--ink); }
+  .options .check input { accent-color: var(--accent); width: 16px; height: 16px; margin: 0; }
+  .folder { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+  .folder span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .folder button { font: inherit; border: 0; background: none; color: var(--accent); cursor: pointer; padding: 0; }
+  .full { grid-column: 1 / -1; }
+
+  #list { flex: 1 1 auto; overflow: auto; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+  #list li { display: flex; align-items: center; gap: 10px; padding: 9px 2px; border-bottom: 1px solid var(--line); }
+  #list .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--line); flex: none; }
+  #list li.busy .dot { background: var(--accent); animation: pulse 1s infinite; }
+  #list li.ok .dot { background: var(--ok); }
+  #list li.err .dot { background: var(--err); }
+  #list .name { flex: 1; min-width: 0; }
+  #list .name b { font-weight: 600; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #list .name small { color: var(--muted); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; user-select: text; }
+  #list li.err small { color: var(--err); white-space: normal; }
+  #list a { color: var(--accent); cursor: pointer; text-decoration: none; font-size: 13px; white-space: nowrap; }
+  #list a:hover { text-decoration: underline; }
+  #empty { color: var(--muted); text-align: center; padding: 14px 0; }
+  @keyframes pulse { 50% { opacity: .3; } }
+</style>
+</head>
+<body>
+  <header>
+    <h1>Markdown zu PDF</h1>
+    <p>Mit Mermaid, Formeln (KaTeX), PlantUML, Emoji und Syntax-Highlighting.</p>
+  </header>
+
+  <div id="drop" tabindex="0" role="button" aria-label="Markdown-Dateien auswählen">
+    <div class="icon"></div>
+    <strong>.md-Dateien hierher ziehen</strong>
+    <span>oder klicken, um Dateien auszuwählen</span>
+  </div>
+
+  <div class="options">
+    <label>Papierformat
+      <select id="format">
+        <option>A4</option><option>A3</option><option>A5</option><option>Letter</option><option>Legal</option>
+      </select>
+    </label>
+    <label>Ausrichtung
+      <select id="orientation">
+        <option value="portrait">Hochformat</option>
+        <option value="landscape">Querformat</option>
+      </select>
+    </label>
+    <label class="check"><input type="checkbox" id="headerFooter"> Kopf-/Fußzeile (Titel, Datum, Seitenzahl)</label>
+    <label class="check"><input type="checkbox" id="openAfter"> PDF danach öffnen</label>
+    <label class="full">Speicherort
+      <div class="folder" id="folder"><span id="folderText"></span><button id="folderReset" type="button" hidden>zurücksetzen</button></div>
+    </label>
+  </div>
+
+  <ul id="list"><li id="empty">Noch keine Dateien umgewandelt.</li></ul>
+
+  <script src="app.js"></script>
+</body>
+</html>

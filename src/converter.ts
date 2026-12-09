@@ -1,0 +1,249 @@
+// Markdown -> HTML conversion, ported from vscode-markdown-pdf's extension.ts
+// with every VS Code API dependency replaced by a plain settings object.
+import path from 'path';
+import { pathToFileURL } from 'url';
+import * as utils from './core/utils';
+import { installSanitizeRules } from './core/markdown-it-sanitize';
+import hljs from 'highlight.js';
+import markdownIt from 'markdown-it';
+import { markdownItCheckbox } from './core/markdown-it-checkbox';
+import { full as markdownItEmojiFull } from 'markdown-it-emoji';
+import { markdownItNamedHeaders } from './core/markdown-it-named-headers';
+import markdownItContainer from 'markdown-it-container';
+import markdownItPlantuml from 'markdown-it-plantuml';
+import markdownItKatex from '@vscode/markdown-it-katex';
+import { mathFencePlugin } from './core/markdown-it-math-fence';
+import { mathBracketsPlugin } from './core/markdown-it-math-brackets';
+import { renderMath } from './core/math-renderer';
+import { markdownItInclude } from './core/markdown-it-include';
+
+export interface Settings {
+  breaks: boolean;
+  emoji: boolean;
+  sanitize: utils.SanitizeMode;
+  includeDefaultStyles: boolean;
+  highlight: boolean;
+  highlightStyle: string;
+  styles: string[];
+  plantumlOpenMarker: string;
+  plantumlCloseMarker: string;
+  plantumlServer: string;
+  mathEnabled: boolean;
+  mathMacros: Record<string, string>;
+  include: boolean;
+  // PDF page options
+  format: string;
+  orientation: 'portrait' | 'landscape';
+  displayHeaderFooter: boolean;
+  headerTemplate: string;
+  footerTemplate: string;
+  printBackground: boolean;
+  scale: number;
+  pageRanges: string;
+  margin: { top: string; right: string; bottom: string; left: string };
+}
+
+// Defaults mirror the extension's contributes.configuration defaults.
+export const DEFAULT_SETTINGS: Settings = {
+  breaks: false,
+  emoji: true,
+  sanitize: 'gfm',
+  includeDefaultStyles: true,
+  highlight: true,
+  highlightStyle: '',
+  styles: [],
+  plantumlOpenMarker: '@startuml',
+  plantumlCloseMarker: '@enduml',
+  plantumlServer: 'http://www.plantuml.com/plantuml',
+  mathEnabled: true,
+  mathMacros: {},
+  include: true,
+  format: 'A4',
+  orientation: 'portrait',
+  displayHeaderFooter: true,
+  headerTemplate: "<div style=\"font-size: 9px; margin-left: 1cm;\"> <span class='title'></span></div> <div style=\"font-size: 9px; margin-left: auto; margin-right: 1cm; \">%%ISO-DATE%%</div>",
+  footerTemplate: "<div style=\"font-size: 9px; margin: 0 auto;\"> <span class='pageNumber'></span> / <span class='totalPages'></span></div>",
+  printBackground: true,
+  scale: 1,
+  pageRanges: '',
+  margin: { top: '1.5cm', right: '1cm', bottom: '1cm', left: '1cm' },
+};
+
+function fmBool(data: Record<string, unknown>, key: string): boolean | null | undefined {
+  const v = data[key];
+  return typeof v === 'boolean' || v === null ? v : undefined;
+}
+function fmString(data: Record<string, unknown>, key: string): string | undefined {
+  const v = data[key];
+  return typeof v === 'string' ? v : undefined;
+}
+function fmRecord(data: Record<string, unknown>, key: string): Record<string, unknown> | undefined {
+  const v = data[key];
+  return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : undefined;
+}
+
+export interface ConvertResult {
+  html: string;
+  warnings: string[];
+}
+
+/**
+ * Converts a markdown file's text to a complete, self-contained HTML document.
+ * appRoot must contain styles/, template/, data/ and node_modules/.
+ */
+export function markdownToHtmlDocument(mdFile: string, text: string, settings: Settings, appRoot: string): ConvertResult {
+  const type = 'pdf';
+  const warnings: string[] = [];
+  const matter = utils.parseFrontMatter(text);
+
+  const md = markdownIt(utils.buildMarkdownItOptions({
+    breaks: utils.setBooleanValue(fmBool(matter.data, 'breaks'), settings.breaks),
+    hljs: hljs,
+    escapeHtml: markdownIt().utils.escapeHtml,
+  }) as markdownIt.Options);
+
+  // Rewrite image src to absolute file URLs so they resolve from the temp HTML file.
+  const defaultImage = md.renderer.rules.image;
+  md.renderer.rules.image = function (tokens, idx, options, env, self) {
+    const token = tokens[idx];
+    const i = token.attrIndex('src');
+    token.attrs![i][1] = utils.transformImageHref(token.attrs![i][1], type, mdFile);
+    return defaultImage!(tokens, idx, options, env, self);
+  };
+
+  const sanitizeReport: utils.SanitizeReport = { removedElements: [], strippedAttributes: [] };
+  installSanitizeRules(md, settings.sanitize, sanitizeReport, (h: string) => utils.transformHtmlBlock(h, mdFile));
+
+  md.use(markdownItCheckbox);
+
+  if (utils.setBooleanValue(fmBool(matter.data, 'emoji'), settings.emoji)) {
+    const defs = JSON.parse(utils.readFile(path.join(appRoot, 'data', 'emoji.json')) as string);
+    md.use(markdownItEmojiFull, { defs });
+    md.renderer.rules.emoji = function (token, idx) {
+      const emoji = token[idx].markup;
+      const p = path.join(appRoot, 'node_modules', 'emoji-images', 'pngs', emoji + '.png');
+      return utils.buildEmojiTag(emoji, utils.readFile(p, null).toString('base64'));
+    };
+  }
+
+  md.use(markdownItNamedHeaders, { slugify: utils.Slug });
+  md.use(markdownItContainer, '', utils.buildContainerRenderer());
+
+  const plantumlOptions = utils.buildPlantumlOptions({
+    frontmatterOpenMarker: fmString(matter.data, 'plantumlOpenMarker'),
+    frontmatterCloseMarker: fmString(matter.data, 'plantumlCloseMarker'),
+    settingsOpenMarker: settings.plantumlOpenMarker,
+    settingsCloseMarker: settings.plantumlCloseMarker,
+    server: settings.plantumlServer,
+  });
+  md.use(markdownItPlantuml, plantumlOptions);
+
+  // Math (KaTeX)
+  const mathFm = fmRecord(matter.data, 'math') || {};
+  const mathFmKatex = fmRecord(mathFm, 'katex') || {};
+  const mathEnabled = utils.setBooleanValue(
+    typeof mathFm['enabled'] === 'boolean' ? (mathFm['enabled'] as boolean) : undefined,
+    settings.mathEnabled,
+  ) ?? true;
+  const macros: Record<string, string> = { ...settings.mathMacros };
+  for (const [k, v] of Object.entries(fmRecord(mathFmKatex, 'macros') || {})) {
+    if (typeof v === 'string') { macros[k] = v; }
+  }
+  if (mathEnabled) {
+    md.use(markdownItKatex, { enableBareBlocks: true, enableMathBlockInHtml: false });
+    md.use(mathBracketsPlugin);
+    md.renderer.rules.math_inline = (tokens, idx) =>
+      renderMath(tokens[idx].content, tokens[idx].markup === '\\[', { macros });
+    md.renderer.rules.math_block = (tokens, idx) => renderMath(tokens[idx].content, true, { macros });
+    md.use(mathFencePlugin, { macros });
+  }
+
+  // ```plantuml fences
+  const defaultFence = md.renderer.rules.fence;
+  md.renderer.rules.fence = function (tokens, idx, options, env, self) {
+    const token = tokens[idx];
+    if (token.info.trim().toLowerCase() === 'plantuml') {
+      return utils.buildPlantumlImgTag(token.content, plantumlOptions.server);
+    }
+    return defaultFence ? defaultFence(tokens, idx, options, env, self) : self.renderToken(tokens, idx, options);
+  };
+
+  if (settings.include) {
+    md.use(markdownItInclude, { root: path.dirname(mdFile), throwError: false });
+  }
+
+  const body = md.render(matter.content);
+
+  const includeErrorRe = /INCLUDE ERROR: (.+?)(?=<\/h1>|<\/p>|\n)/g;
+  let m;
+  while ((m = includeErrorRe.exec(body)) !== null) { warnings.push(m[1]); }
+  const removed = sanitizeReport.removedElements.length + sanitizeReport.strippedAttributes.length;
+  if (removed > 0) {
+    warnings.push('Unsicheres HTML wurde entfernt: ' +
+      [...sanitizeReport.removedElements, ...sanitizeReport.strippedAttributes].slice(0, 5).join(', '));
+  }
+
+  // Styles
+  let style = utils.buildStyleTags({
+    includeDefaultStyles: settings.includeDefaultStyles,
+    highlight: settings.highlight,
+    highlightStyle: settings.highlightStyle,
+    markdownStyles: [],
+    markdownPdfStyles: settings.styles,
+    baseDir: appRoot,
+    onMissingHighlightStyle: (req: string, res: string) => {
+      warnings.push('Highlight-Stil "' + req + '" nicht gefunden, verwende "' + res + '".');
+    },
+    resolveHrefFn: (href: string) => {
+      if (/^https?:/i.test(href)) { return href; }
+      return utils.resolveHref(href, mdFile, true, undefined) || '';
+    },
+  }) || '';
+  if (body.includes('class="katex')) {
+    style += utils.buildKatexStyleTag(appRoot);
+  }
+
+  // Mermaid is served locally so conversion also works offline.
+  const mermaidUrl = pathToFileURL(path.join(appRoot, 'node_modules', 'mermaid', 'dist', 'mermaid.min.js')).toString();
+  const template = utils.readFile(path.join(appRoot, 'template', 'template.html')) as string;
+  const view = utils.buildHtmlViewData({
+    content: body,
+    title: path.basename(mdFile),
+    style,
+    mermaidServer: mermaidUrl,
+  });
+  return { html: utils.renderTemplate(template, view), warnings };
+}
+
+// Converts CSS length strings ("1.5cm", "10mm", "0.5in", "20px") to inches for Electron.
+export function toInches(value: string): number {
+  const m = /^\s*([\d.]+)\s*(cm|mm|in|px)?\s*$/i.exec(value || '');
+  if (!m) { return 0; }
+  const n = parseFloat(m[1]);
+  switch ((m[2] || 'px').toLowerCase()) {
+    case 'cm': return n / 2.54;
+    case 'mm': return n / 25.4;
+    case 'in': return n;
+    default: return n / 96;
+  }
+}
+
+/** Builds Electron webContents.printToPDF() options from settings. */
+export function buildElectronPdfOptions(s: Settings): Electron.PrintToPDFOptions {
+  return {
+    landscape: s.orientation === 'landscape',
+    displayHeaderFooter: s.displayHeaderFooter,
+    headerTemplate: utils.transformTemplate(s.headerTemplate),
+    footerTemplate: utils.transformTemplate(s.footerTemplate),
+    printBackground: s.printBackground,
+    scale: s.scale,
+    pageRanges: s.pageRanges || undefined,
+    pageSize: s.format as Electron.PrintToPDFOptions['pageSize'],
+    margins: {
+      top: toInches(s.margin.top),
+      bottom: toInches(s.margin.bottom),
+      left: toInches(s.margin.left),
+      right: toInches(s.margin.right),
+    },
+  };
+}
