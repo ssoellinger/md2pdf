@@ -9,7 +9,8 @@
     "build": "node build.mjs",
     "start": "npm run build && electron .",
     "dist": "npm run build && electron-builder --win portable",
-    "typecheck": "tsc -p ."
+    "typecheck": "tsc -p .",
+    "dist:win": "node build-win.mjs"
   },
   "dependencies": {
     "@vscode/markdown-it-katex": "^1.1.2",

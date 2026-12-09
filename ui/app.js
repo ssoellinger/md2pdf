@@ -81,13 +81,12 @@ let depth = 0;
 document.addEventListener('dragenter', (e) => { e.preventDefault(); depth++; drop.classList.add('over'); });
 document.addEventListener('dragleave', () => { if (--depth <= 0) { depth = 0; drop.classList.remove('over'); } });
 document.addEventListener('dragover', (e) => e.preventDefault());
-document.addEventListener('drop', (e) => {
+document.addEventListener('drop', async (e) => {
   e.preventDefault();
   depth = 0;
   drop.classList.remove('over');
-  const files = Array.from(e.dataTransfer.files)
-    .map((f) => api.pathForFile(f))
-    .filter((p) => p && /\.(md|markdown|mdown|mkd|txt)$/i.test(p));
+  const paths = await api.pathsForFiles(Array.from(e.dataTransfer.files));
+  const files = paths.filter((p) => p && /\.(md|markdown|mdown|mkd|txt)$/i.test(p));
   if (files.length) { enqueue(files); }
 });
 

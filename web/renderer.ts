@@ -1,0 +1,56 @@
+// Browser build of the converter for the WebView2 host. Exposes window.md2pdfRender(),
+// which the host calls with the markdown text; returns the HTML document and the
+// Chrome DevTools Page.printToPDF parameters.
+import { markdownToHtmlDocument, DEFAULT_SETTINGS, Settings, toInches } from '../src/converter';
+import * as utils from '../src/core/utils';
+
+// Paper sizes in inches (DevTools printToPDF takes explicit dimensions).
+const PAPER: Record<string, [number, number]> = {
+  A3: [11.69, 16.54], A4: [8.27, 11.69], A5: [5.83, 8.27], Letter: [8.5, 11], Legal: [8.5, 14],
+};
+
+interface RenderRequest {
+  mdFile: string;
+  text: string;
+  appRoot: string;
+  format: string;
+  orientation: 'portrait' | 'landscape';
+  headerFooter: boolean;
+}
+
+function render(req: RenderRequest): string {
+  const s: Settings = {
+    ...DEFAULT_SETTINGS,
+    format: req.format,
+    orientation: req.orientation,
+    displayHeaderFooter: req.headerFooter,
+  };
+  const { html, warnings } = markdownToHtmlDocument(req.mdFile, req.text, s, req.appRoot, { browser: true });
+  const [w, h] = PAPER[s.format] || PAPER.A4;
+  const landscape = s.orientation === 'landscape';
+  const pdf = {
+    landscape,
+    displayHeaderFooter: s.displayHeaderFooter,
+    headerTemplate: utils.transformTemplate(s.headerTemplate),
+    footerTemplate: utils.transformTemplate(s.footerTemplate),
+    printBackground: s.printBackground,
+    scale: s.scale,
+    paperWidth: w,
+    paperHeight: h,
+    marginTop: toInches(s.margin.top),
+    marginBottom: toInches(s.margin.bottom),
+    marginLeft: toInches(s.margin.left),
+    marginRight: toInches(s.margin.right),
+    pageRanges: s.pageRanges,
+  };
+  return JSON.stringify({ html, pdf, warnings });
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+(window as any).md2pdfRender = (req: RenderRequest) => {
+  try {
+    return render(req);
+  } catch (e) {
+    return JSON.stringify({ error: e instanceof Error ? e.message : String(e) });
+  }
+};

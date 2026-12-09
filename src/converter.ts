@@ -1,7 +1,6 @@
 // Markdown -> HTML conversion, ported from vscode-markdown-pdf's extension.ts
 // with every VS Code API dependency replaced by a plain settings object.
 import path from 'path';
-import { pathToFileURL } from 'url';
 import * as utils from './core/utils';
 import { installSanitizeRules } from './core/markdown-it-sanitize';
 import hljs from 'highlight.js';
@@ -82,6 +81,17 @@ function fmRecord(data: Record<string, unknown>, key: string): Record<string, un
   return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : undefined;
 }
 
+// file:// URL for a local path (avoids Node's 'url' so this also runs in the browser build).
+function fileUrl(p: string): string {
+  const fwd = p.replace(/\\/g, '/');
+  return 'file://' + (fwd.startsWith('/') ? '' : '/') + encodeURI(fwd).replace(/#/g, '%23');
+}
+
+export interface ConvertOptions {
+  // Browser build: no binary file reads, so emoji render as Unicode and KaTeX CSS is linked.
+  browser?: boolean;
+}
+
 export interface ConvertResult {
   html: string;
   warnings: string[];
@@ -91,7 +101,7 @@ export interface ConvertResult {
  * Converts a markdown file's text to a complete, self-contained HTML document.
  * appRoot must contain styles/, template/, data/ and node_modules/.
  */
-export function markdownToHtmlDocument(mdFile: string, text: string, settings: Settings, appRoot: string): ConvertResult {
+export function markdownToHtmlDocument(mdFile: string, text: string, settings: Settings, appRoot: string, opts: ConvertOptions = {}): ConvertResult {
   const type = 'pdf';
   const warnings: string[] = [];
   const matter = utils.parseFrontMatter(text);
@@ -116,7 +126,10 @@ export function markdownToHtmlDocument(mdFile: string, text: string, settings: S
 
   md.use(markdownItCheckbox);
 
-  if (utils.setBooleanValue(fmBool(matter.data, 'emoji'), settings.emoji)) {
+  const emojiOn = utils.setBooleanValue(fmBool(matter.data, 'emoji'), settings.emoji);
+  if (emojiOn && opts.browser) {
+    md.use(markdownItEmojiFull);
+  } else if (emojiOn) {
     const defs = JSON.parse(utils.readFile(path.join(appRoot, 'data', 'emoji.json')) as string);
     md.use(markdownItEmojiFull, { defs });
     md.renderer.rules.emoji = function (token, idx) {
@@ -200,11 +213,13 @@ export function markdownToHtmlDocument(mdFile: string, text: string, settings: S
     },
   }) || '';
   if (body.includes('class="katex')) {
-    style += utils.buildKatexStyleTag(appRoot);
+    style += opts.browser
+      ? '<link rel="stylesheet" href="' + fileUrl(path.join(appRoot, 'styles', 'katex', 'katex.min.css')) + '">'
+      : utils.buildKatexStyleTag(appRoot);
   }
 
   // Mermaid is served locally so conversion also works offline.
-  const mermaidUrl = pathToFileURL(path.join(appRoot, 'node_modules', 'mermaid', 'dist', 'mermaid.min.js')).toString();
+  const mermaidUrl = fileUrl(path.join(appRoot, 'node_modules', 'mermaid', 'dist', 'mermaid.min.js'));
   const template = utils.readFile(path.join(appRoot, 'template', 'template.html')) as string;
   const view = utils.buildHtmlViewData({
     content: body,
@@ -229,7 +244,7 @@ export function toInches(value: string): number {
 }
 
 /** Builds Electron webContents.printToPDF() options from settings. */
-export function buildElectronPdfOptions(s: Settings): Electron.PrintToPDFOptions {
+export function buildElectronPdfOptions(s: Settings): import('electron').PrintToPDFOptions {
   return {
     landscape: s.orientation === 'landscape',
     displayHeaderFooter: s.displayHeaderFooter,
@@ -238,7 +253,7 @@ export function buildElectronPdfOptions(s: Settings): Electron.PrintToPDFOptions
     printBackground: s.printBackground,
     scale: s.scale,
     pageRanges: s.pageRanges || undefined,
-    pageSize: s.format as Electron.PrintToPDFOptions['pageSize'],
+    pageSize: s.format as import('electron').PrintToPDFOptions['pageSize'],
     margins: {
       top: toInches(s.margin.top),
       bottom: toInches(s.margin.bottom),

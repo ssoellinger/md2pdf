@@ -9,6 +9,6 @@ contextBridge.exposeInMainWorld('md2pdf', {
   convert: (file: string) => ipcRenderer.invoke('convert', file),
   showInFolder: (p: string) => ipcRenderer.invoke('show-in-folder', p),
   openFile: (p: string) => ipcRenderer.invoke('open-file', p),
-  pathForFile: (f: File) => webUtils.getPathForFile(f),
+  pathsForFiles: async (files: File[]) => files.map((f) => webUtils.getPathForFile(f)),
   onFilesFromOs: (cb: (files: string[]) => void) => ipcRenderer.on('files-from-os', (_e, files) => cb(files)),
 });
