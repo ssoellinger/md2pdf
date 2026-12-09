@@ -129,6 +129,13 @@ export function markdownToHtmlDocument(mdFile: string, text: string, settings: S
   const emojiOn = utils.setBooleanValue(fmBool(matter.data, 'emoji'), settings.emoji);
   if (emojiOn && opts.browser) {
     md.use(markdownItEmojiFull);
+    // Same 1.4em box as the extension's PNG emoji (.emoji { height: 1.4em }); overflow:hidden
+    // puts the inline-block baseline at its bottom edge, exactly like an <img>.
+    md.renderer.rules.emoji = function (token, idx) {
+      return '<span class="emoji" style="display:inline-block;width:1.4em;height:1.4em;overflow:hidden;' +
+        'text-align:center;vertical-align:baseline"><span style="font-family:&quot;Segoe UI Emoji&quot;;font-size:1.15em;line-height:1.22em">' +
+        token[idx].content + '</span></span>';
+    };
   } else if (emojiOn) {
     const defs = JSON.parse(utils.readFile(path.join(appRoot, 'data', 'emoji.json')) as string);
     md.use(markdownItEmojiFull, { defs });

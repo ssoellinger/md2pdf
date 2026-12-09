@@ -6,7 +6,8 @@ import * as utils from '../src/core/utils';
 
 // Paper sizes in inches (DevTools printToPDF takes explicit dimensions).
 const PAPER: Record<string, [number, number]> = {
-  A3: [11.69, 16.54], A4: [8.27, 11.69], A5: [5.83, 8.27], Letter: [8.5, 11], Legal: [8.5, 14],
+  // Same values Chromium/Puppeteer use for the named formats.
+  A3: [11.7, 16.54], A4: [8.27, 11.7], A5: [5.83, 8.27], Letter: [8.5, 11], Legal: [8.5, 14],
 };
 
 interface RenderRequest {
