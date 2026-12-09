@@ -1,7 +1,7 @@
 {
   "name": "md2pdf",
   "productName": "Markdown zu PDF",
-  "version": "1.0.0",
+  "version": "0.0.1",
   "description": "Markdown in PDF umwandeln - ohne VS Code",
   "main": "dist/main.js",
   "license": "MIT",
