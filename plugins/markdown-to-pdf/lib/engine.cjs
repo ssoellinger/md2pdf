@@ -81196,6 +81196,7 @@ function fileUrl(p) {
   const fwd = p.replace(/\\/g, "/");
   return "file://" + (fwd.startsWith("/") ? "" : "/") + encodeURI(fwd).replace(/#/g, "%23");
 }
+var PRINT_STYLE = "<style>@media print {pre, blockquote, img, tr, .katex-display { break-inside: avoid; }pre, blockquote { -webkit-box-decoration-break: clone; box-decoration-break: clone; }h1, h2, h3, h4, h5, h6 { break-after: avoid; }}</style>\n";
 function markdownToHtmlDocument(mdFile, text2, settings, appRoot, opts = {}) {
   const type2 = "pdf";
   const warnings = [];
@@ -81283,7 +81284,7 @@ function markdownToHtmlDocument(mdFile, text2, settings, appRoot, opts = {}) {
   if (removed > 0) {
     warnings.push((opts.english ? "Unsafe HTML was removed: " : "Unsicheres HTML wurde entfernt: ") + [...sanitizeReport.removedElements, ...sanitizeReport.strippedAttributes].slice(0, 5).join(", "));
   }
-  let style = buildStyleTags({
+  let style = PRINT_STYLE + (buildStyleTags({
     includeDefaultStyles: settings.includeDefaultStyles,
     highlight: settings.highlight,
     highlightStyle: settings.highlightStyle,
@@ -81299,7 +81300,7 @@ function markdownToHtmlDocument(mdFile, text2, settings, appRoot, opts = {}) {
       }
       return resolveHref(href, mdFile, true, void 0) || "";
     }
-  }) || "";
+  }) || "");
   if (body.includes('class="katex')) {
     style += opts.browser ? '<link rel="stylesheet" href="' + fileUrl(import_path3.default.join(appRoot, "styles", "katex", "katex.min.css")) + '">' : buildKatexStyleTag(appRoot);
   }

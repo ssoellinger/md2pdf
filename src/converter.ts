@@ -101,6 +101,14 @@ export interface ConvertResult {
   warnings: string[];
 }
 
+// Page breaks: keep boxes, images and table rows together. Boxes longer than a page
+// still break, then with a closed frame on every page.
+const PRINT_STYLE = '<style>@media print {' +
+  'pre, blockquote, img, tr, .katex-display { break-inside: avoid; }' +
+  'pre, blockquote { -webkit-box-decoration-break: clone; box-decoration-break: clone; }' +
+  'h1, h2, h3, h4, h5, h6 { break-after: avoid; }' +
+  '}</style>\n';
+
 /**
  * Converts a markdown file's text to a complete, self-contained HTML document.
  * appRoot must contain styles/, template/, data/ and node_modules/.
@@ -210,7 +218,7 @@ export function markdownToHtmlDocument(mdFile: string, text: string, settings: S
   }
 
   // Styles
-  let style = utils.buildStyleTags({
+  let style = PRINT_STYLE + (utils.buildStyleTags({
     includeDefaultStyles: settings.includeDefaultStyles,
     highlight: settings.highlight,
     highlightStyle: settings.highlightStyle,
@@ -224,7 +232,7 @@ export function markdownToHtmlDocument(mdFile: string, text: string, settings: S
       if (/^https?:/i.test(href)) { return href; }
       return utils.resolveHref(href, mdFile, true, undefined) || '';
     },
-  }) || '';
+  }) || '');
   if (body.includes('class="katex')) {
     style += opts.browser
       ? '<link rel="stylesheet" href="' + fileUrl(path.join(appRoot, 'styles', 'katex', 'katex.min.css')) + '">'
