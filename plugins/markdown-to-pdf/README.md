@@ -7,7 +7,8 @@ Claude can improvise a PDF without a plugin, but then tools and layout differ fr
 - **Mermaid diagrams and KaTeX math**, rendered on your computer, also offline
 - **Clean page breaks:** code boxes, diagrams and images are not cut in two if they fit on a page
 - **Wide tables, code and ASCII drawings** are fitted to the page, so nothing is cut off at the edge
-- Tables, checkboxes, emoji, highlighted code, file includes and YAML front matter
+- **Bookmarks** from the headings, for quick navigation in the PDF reader
+- GitHub alerts such as `> [!NOTE]`, footnotes, tables, checkboxes, emoji, highlighted code, file includes and YAML front matter
 - **PlantUML diagrams** with a PlantUML server of your choice
 - Paper sizes A3, A4, A5, Letter and Legal, portrait or landscape, optional header and footer
 - No Python, Pandoc, LaTeX or npm install
@@ -44,12 +45,13 @@ The plugin collects no data, has no telemetry and sends nothing to its author. T
 
 ## Troubleshooting
 
-| Message | What to do |
+| Message or problem | What to do |
 |---|---|
 | `No Chrome, Edge or Chromium found` | Install one of them, or tell Claude the path of your browser |
 | `Is the PDF still open in another program?` | Close the PDF and try again |
 | `Image could not be loaded` | Check the image path. It is relative to the Markdown file |
 | `Mermaid diagram(s) contain a syntax error` | Check the diagram, for example at [mermaid.live](https://mermaid.live) |
+| A link to another file is plain text in the PDF | This is on purpose. Links to local files would not work on other computers and would reveal your folder names. Web links and links within the document work |
 | `PlantUML diagrams are shown as source text` | Name a PlantUML server |
 | `Unsafe HTML was removed` | Scripts, iframes and similar HTML are left out on purpose |
 | `Browser exited` in a Linux container | Chrome needs its sandbox. Run as a normal user, not as root |

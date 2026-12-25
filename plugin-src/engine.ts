@@ -1,8 +1,7 @@
 // Entry point of the engine bundled into the Claude Code plugin (see build-plugin.mjs).
 // Reuses the app's converter and returns the HTML plus the DevTools Page.printToPDF parameters.
 import path from 'path';
-import { markdownToHtmlDocument, DEFAULT_SETTINGS, Settings, toInches } from '../src/converter';
-import * as utils from '../src/core/utils';
+import { markdownToHtmlDocument, DEFAULT_SETTINGS, Settings, toInches, pageTemplate } from '../src/converter';
 
 // Paper sizes in inches. ISO sizes in exact millimeters, like the VS Code extension.
 export const PAPER: Record<string, [number, number]> = {
@@ -38,9 +37,11 @@ export function render(mdFile: string, text: string, assetsDir: string, o: Rende
     pdf: {
       landscape: o.landscape,
       displayHeaderFooter: o.headerFooter,
-      headerTemplate: utils.transformTemplate(s.headerTemplate),
-      footerTemplate: utils.transformTemplate(s.footerTemplate),
+      headerTemplate: pageTemplate(s.headerTemplate, mdFile),
+      footerTemplate: pageTemplate(s.footerTemplate, mdFile),
       printBackground: s.printBackground,
+      generateTaggedPDF: true,
+      generateDocumentOutline: true, // headings as bookmarks
       scale: s.scale,
       paperWidth,
       paperHeight,

@@ -29,7 +29,7 @@ fs.copyFileSync('node_modules/mermaid/dist/mermaid.min.js', path.join(assets, 'm
 // License: this project's (vscode-markdown-pdf, MIT) and those of the bundled packages.
 fs.copyFileSync('LICENSE.txt', path.join(root, 'LICENSE'));
 const packages = ['@vscode/markdown-it-katex', 'highlight.js', 'js-yaml', 'katex', 'markdown-it', 'markdown-it-container',
-  'markdown-it-emoji', 'markdown-it-plantuml', 'mermaid', 'plantuml-encoder'];
+  'markdown-it-emoji', 'markdown-it-footnote', 'markdown-it-plantuml', 'mermaid', 'plantuml-encoder'];
 fs.writeFileSync(path.join(root, 'THIRD-PARTY-NOTICES.txt'), packages.map((p) => {
   const dir = path.join('node_modules', p);
   const { version } = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8'));

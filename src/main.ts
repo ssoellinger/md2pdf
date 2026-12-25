@@ -69,7 +69,7 @@ async function convertFile(mdFile: string, ui: UiOptions): Promise<{ file: strin
 
     await win.loadFile(tmpHtml);
     await win.webContents.executeJavaScript(WAIT_SCRIPT);
-    const pdf = await win.webContents.printToPDF(buildElectronPdfOptions(settings));
+    const pdf = await win.webContents.printToPDF(buildElectronPdfOptions(settings, mdFile));
 
     const outDir = ui.outputDir && fs.existsSync(ui.outputDir) ? ui.outputDir : path.dirname(mdFile);
     const output = path.join(outDir, path.basename(mdFile).replace(/\.(md|markdown|mdown|mkd|txt)$/i, '') + '.pdf');

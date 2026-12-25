@@ -1,8 +1,7 @@
 // Browser build of the converter for the WebView2 host. Exposes window.md2pdfRender(),
 // which the host calls with the markdown text; returns the HTML document and the
 // Chrome DevTools Page.printToPDF parameters.
-import { markdownToHtmlDocument, DEFAULT_SETTINGS, Settings, toInches } from '../src/converter';
-import * as utils from '../src/core/utils';
+import { markdownToHtmlDocument, DEFAULT_SETTINGS, Settings, toInches, pageTemplate } from '../src/converter';
 
 // Paper sizes in inches (DevTools printToPDF takes explicit dimensions).
 const PAPER: Record<string, [number, number]> = {
@@ -32,9 +31,11 @@ function render(req: RenderRequest): string {
   const pdf = {
     landscape,
     displayHeaderFooter: s.displayHeaderFooter,
-    headerTemplate: utils.transformTemplate(s.headerTemplate),
-    footerTemplate: utils.transformTemplate(s.footerTemplate),
+    headerTemplate: pageTemplate(s.headerTemplate, req.mdFile),
+    footerTemplate: pageTemplate(s.footerTemplate, req.mdFile),
     printBackground: s.printBackground,
+    generateTaggedPDF: true,
+    generateDocumentOutline: true, // headings as bookmarks
     scale: s.scale,
     paperWidth: w,
     paperHeight: h,

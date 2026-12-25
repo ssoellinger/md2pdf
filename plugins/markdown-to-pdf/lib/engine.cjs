@@ -81155,6 +81155,272 @@ function markdownItInclude(md, options) {
   });
 }
 
+// node_modules/markdown-it-footnote/index.mjs
+function render_attrs(token, className, slf) {
+  if (!token.attrs) return ` class="${className}"`;
+  const attrs = [["class", className]];
+  for (const attr of token.attrs) {
+    if (attr[0] === "class") attrs[0][1] += ` ${attr[1]}`;
+    else attrs.push(attr);
+  }
+  return slf.renderAttrs({ attrs });
+}
+function render_footnote_anchor_name(tokens, idx, options, env) {
+  const n = Number(tokens[idx].meta.id + 1).toString();
+  let prefix = "";
+  if (typeof env.docId === "string") prefix = `-${env.docId}-`;
+  return prefix + n;
+}
+function render_footnote_caption(tokens, idx) {
+  let n = Number(tokens[idx].meta.id + 1).toString();
+  if (tokens[idx].meta.subId > 0) n += `:${tokens[idx].meta.subId}`;
+  return `[${n}]`;
+}
+function render_footnote_ref(tokens, idx, options, env, slf) {
+  const id = slf.rules.footnote_anchor_name(tokens, idx, options, env, slf);
+  const caption = slf.rules.footnote_caption(tokens, idx, options, env, slf);
+  let refid = id;
+  if (tokens[idx].meta.subId > 0) refid += `:${tokens[idx].meta.subId}`;
+  const attrs = render_attrs(tokens[idx], "footnote-ref", slf);
+  return `<sup${attrs}><a href="#fn${id}" id="fnref${refid}">${caption}</a></sup>`;
+}
+function render_footnote_block_open(tokens, idx, options) {
+  return (options.xhtmlOut ? '<hr class="footnotes-sep" />\n' : '<hr class="footnotes-sep">\n') + '<section class="footnotes">\n<ol class="footnotes-list">\n';
+}
+function render_footnote_block_close() {
+  return "</ol>\n</section>\n";
+}
+function render_footnote_open(tokens, idx, options, env, slf) {
+  let id = slf.rules.footnote_anchor_name(tokens, idx, options, env, slf);
+  if (tokens[idx].meta.subId > 0) id += `:${tokens[idx].meta.subId}`;
+  const attrs = render_attrs(tokens[idx], "footnote-item", slf);
+  return `<li id="fn${id}"${attrs}>`;
+}
+function render_footnote_close() {
+  return "</li>\n";
+}
+function render_footnote_anchor(tokens, idx, options, env, slf) {
+  let id = slf.rules.footnote_anchor_name(tokens, idx, options, env, slf);
+  if (tokens[idx].meta.subId > 0) id += `:${tokens[idx].meta.subId}`;
+  const attrs = render_attrs(tokens[idx], "footnote-backref", slf);
+  return ` <a href="#fnref${id}"${attrs}>\u21A9\uFE0E</a>`;
+}
+function footnote_plugin(md) {
+  const parseLinkLabel2 = md.helpers.parseLinkLabel;
+  const isSpace2 = md.utils.isSpace;
+  md.renderer.rules.footnote_ref = render_footnote_ref;
+  md.renderer.rules.footnote_block_open = render_footnote_block_open;
+  md.renderer.rules.footnote_block_close = render_footnote_block_close;
+  md.renderer.rules.footnote_open = render_footnote_open;
+  md.renderer.rules.footnote_close = render_footnote_close;
+  md.renderer.rules.footnote_anchor = render_footnote_anchor;
+  md.renderer.rules.footnote_caption = render_footnote_caption;
+  md.renderer.rules.footnote_anchor_name = render_footnote_anchor_name;
+  function footnote_def(state, startLine, endLine, silent) {
+    const start = state.bMarks[startLine] + state.tShift[startLine];
+    const max = state.eMarks[startLine];
+    if (start + 4 > max) return false;
+    if (state.src.charCodeAt(start) !== 91) return false;
+    if (state.src.charCodeAt(start + 1) !== 94) return false;
+    let pos;
+    for (pos = start + 2; pos < max; pos++) {
+      if (state.src.charCodeAt(pos) === 32) return false;
+      if (state.src.charCodeAt(pos) === 93) {
+        break;
+      }
+    }
+    if (pos === start + 2) return false;
+    if (pos + 1 >= max || state.src.charCodeAt(++pos) !== 58) return false;
+    if (silent) return true;
+    pos++;
+    if (!state.env.footnotes) state.env.footnotes = {};
+    if (!state.env.footnotes.refs) state.env.footnotes.refs = {};
+    const label = state.src.slice(start + 2, pos - 2);
+    state.env.footnotes.refs[`:${label}`] = -1;
+    const token_fref_o = new state.Token("footnote_reference_open", "", 1);
+    token_fref_o.meta = { label };
+    token_fref_o.level = state.level++;
+    state.tokens.push(token_fref_o);
+    const oldBMark = state.bMarks[startLine];
+    const oldTShift = state.tShift[startLine];
+    const oldSCount = state.sCount[startLine];
+    const oldParentType = state.parentType;
+    const posAfterColon = pos;
+    const initial = state.sCount[startLine] + pos - (state.bMarks[startLine] + state.tShift[startLine]);
+    let offset = initial;
+    while (pos < max) {
+      const ch = state.src.charCodeAt(pos);
+      if (isSpace2(ch)) {
+        if (ch === 9) {
+          offset += 4 - offset % 4;
+        } else {
+          offset++;
+        }
+      } else {
+        break;
+      }
+      pos++;
+    }
+    state.tShift[startLine] = pos - posAfterColon;
+    state.sCount[startLine] = offset - initial;
+    state.bMarks[startLine] = posAfterColon;
+    state.blkIndent += 4;
+    state.parentType = "footnote";
+    if (state.sCount[startLine] < state.blkIndent) {
+      state.sCount[startLine] += state.blkIndent;
+    }
+    state.md.block.tokenize(state, startLine, endLine, true);
+    state.parentType = oldParentType;
+    state.blkIndent -= 4;
+    state.tShift[startLine] = oldTShift;
+    state.sCount[startLine] = oldSCount;
+    state.bMarks[startLine] = oldBMark;
+    const token_fref_c = new state.Token("footnote_reference_close", "", -1);
+    token_fref_c.level = --state.level;
+    state.tokens.push(token_fref_c);
+    return true;
+  }
+  function footnote_inline(state, silent) {
+    const max = state.posMax;
+    const start = state.pos;
+    if (start + 2 >= max) return false;
+    if (state.src.charCodeAt(start) !== 94) return false;
+    if (state.src.charCodeAt(start + 1) !== 91) return false;
+    const labelStart = start + 2;
+    const labelEnd = parseLinkLabel2(state, start + 1);
+    if (labelEnd < 0) return false;
+    if (!silent) {
+      if (!state.env.footnotes) state.env.footnotes = {};
+      if (!state.env.footnotes.list) state.env.footnotes.list = [];
+      const footnoteId = state.env.footnotes.list.length;
+      const tokens = [];
+      state.md.inline.parse(
+        state.src.slice(labelStart, labelEnd),
+        state.md,
+        state.env,
+        tokens
+      );
+      const token = state.push("footnote_ref", "", 0);
+      token.meta = { id: footnoteId };
+      state.env.footnotes.list[footnoteId] = {
+        content: state.src.slice(labelStart, labelEnd),
+        tokens
+      };
+    }
+    state.pos = labelEnd + 1;
+    state.posMax = max;
+    return true;
+  }
+  function footnote_ref(state, silent) {
+    const max = state.posMax;
+    const start = state.pos;
+    if (start + 3 > max) return false;
+    if (!state.env.footnotes || !state.env.footnotes.refs) return false;
+    if (state.src.charCodeAt(start) !== 91) return false;
+    if (state.src.charCodeAt(start + 1) !== 94) return false;
+    let pos;
+    for (pos = start + 2; pos < max; pos++) {
+      if (state.src.charCodeAt(pos) === 32) return false;
+      if (state.src.charCodeAt(pos) === 10) return false;
+      if (state.src.charCodeAt(pos) === 93) {
+        break;
+      }
+    }
+    if (pos === start + 2) return false;
+    if (pos >= max) return false;
+    pos++;
+    const label = state.src.slice(start + 2, pos - 1);
+    if (typeof state.env.footnotes.refs[`:${label}`] === "undefined") return false;
+    if (!silent) {
+      if (!state.env.footnotes.list) state.env.footnotes.list = [];
+      let footnoteId;
+      if (state.env.footnotes.refs[`:${label}`] < 0) {
+        footnoteId = state.env.footnotes.list.length;
+        state.env.footnotes.list[footnoteId] = { label, count: 0 };
+        state.env.footnotes.refs[`:${label}`] = footnoteId;
+      } else {
+        footnoteId = state.env.footnotes.refs[`:${label}`];
+      }
+      const footnoteSubId = state.env.footnotes.list[footnoteId].count;
+      state.env.footnotes.list[footnoteId].count++;
+      const token = state.push("footnote_ref", "", 0);
+      token.meta = { id: footnoteId, subId: footnoteSubId, label };
+    }
+    state.pos = pos;
+    state.posMax = max;
+    return true;
+  }
+  function footnote_tail(state) {
+    if (!state.env.footnotes) {
+      return;
+    }
+    const refTokens = {};
+    const body = [];
+    const parents = [];
+    let current = body;
+    for (const tok of state.tokens) {
+      if (tok.type === "footnote_reference_open") {
+        parents.push(current);
+        current = [];
+        refTokens[`:${tok.meta.label}`] = current;
+      } else if (tok.type === "footnote_reference_close") {
+        current = parents.pop();
+      } else {
+        current.push(tok);
+      }
+    }
+    state.tokens = body;
+    if (!state.env.footnotes.list) {
+      return;
+    }
+    const list2 = state.env.footnotes.list;
+    state.tokens.push(new state.Token("footnote_block_open", "", 1));
+    for (let i = 0, l = list2.length; i < l; i++) {
+      const token_fo = new state.Token("footnote_open", "", 1);
+      token_fo.meta = { id: i, label: list2[i].label };
+      state.tokens.push(token_fo);
+      let tokens;
+      if (list2[i].tokens) {
+        tokens = [];
+        const token_po = new state.Token("paragraph_open", "p", 1);
+        token_po.block = true;
+        tokens.push(token_po);
+        const token_i = new state.Token("inline", "", 0);
+        token_i.children = list2[i].tokens;
+        token_i.content = list2[i].content;
+        tokens.push(token_i);
+        const token_pc = new state.Token("paragraph_close", "p", -1);
+        token_pc.block = true;
+        tokens.push(token_pc);
+      } else if (list2[i].label) {
+        tokens = refTokens[`:${list2[i].label}`];
+      }
+      if (tokens) state.tokens = state.tokens.concat(tokens);
+      let lastParagraph;
+      if (state.tokens[state.tokens.length - 1].type === "paragraph_close") {
+        lastParagraph = state.tokens.pop();
+      } else {
+        lastParagraph = null;
+      }
+      const t = list2[i].count > 0 ? list2[i].count : 1;
+      for (let j = 0; j < t; j++) {
+        const token_a = new state.Token("footnote_anchor", "", 0);
+        token_a.meta = { id: i, subId: j, label: list2[i].label };
+        state.tokens.push(token_a);
+      }
+      if (lastParagraph) {
+        state.tokens.push(lastParagraph);
+      }
+      state.tokens.push(new state.Token("footnote_close", "", -1));
+    }
+    state.tokens.push(new state.Token("footnote_block_close", "", -1));
+  }
+  md.block.ruler.before("reference", "footnote_def", footnote_def, { alt: ["paragraph", "reference"] });
+  md.inline.ruler.after("image", "footnote_inline", footnote_inline);
+  md.inline.ruler.after("footnote_inline", "footnote_ref", footnote_ref);
+  md.core.ruler.after("inline", "footnote_tail", footnote_tail);
+}
+
 // src/table-layout.ts
 var LONG_WORD = 14;
 var MAX_CHUNK = 24;
@@ -81292,6 +81558,42 @@ function tableLayoutPlugin(md) {
 }
 var TABLE_STYLE = ".table-box > table { font-size: clamp(" + MIN_FONT + "px, calc((100cqw - var(--pad)) / var(--ems)), " + FONT + "px); }";
 
+// src/alerts.ts
+var MARKER = /^\[!(note|tip|important|warning|caution)\][ \t]*(?:\n|$)/i;
+var COLORS = {
+  note: "#0969da",
+  tip: "#1a7f37",
+  important: "#8250df",
+  warning: "#9a6700",
+  caution: "#cf222e"
+};
+function alertsPlugin(md) {
+  md.core.ruler.after("block", "github_alerts", (state) => {
+    const tokens = state.tokens;
+    for (let i = 0; i + 3 < tokens.length; i++) {
+      if (tokens[i].type !== "blockquote_open" || tokens[i + 1].type !== "paragraph_open") {
+        continue;
+      }
+      const inline2 = tokens[i + 2];
+      const match2 = MARKER.exec(inline2.content);
+      if (!match2) {
+        continue;
+      }
+      const type2 = match2[1].toLowerCase();
+      tokens[i].attrJoin("class", "alert alert-" + type2);
+      const title = new state.Token("html_block", "", 0);
+      title.content = '<p class="alert-title">' + type2[0].toUpperCase() + type2.slice(1) + "</p>\n";
+      inline2.content = inline2.content.slice(match2[0].length);
+      if (inline2.content.trim()) {
+        tokens.splice(i + 1, 0, title);
+      } else {
+        tokens.splice(i + 1, 3, title);
+      }
+    }
+  });
+}
+var ALERT_STYLE = "<style>.alert-title { font-weight: bold; margin-bottom: 0.3em; break-after: avoid; }" + Object.entries(COLORS).map(([type2, color]) => "blockquote.alert-" + type2 + " { border-left-color: " + color + "; } .alert-" + type2 + " > .alert-title { color: " + color + "; }").join("") + "</style>\n";
+
 // src/converter.ts
 var DEFAULT_SETTINGS = {
   breaks: false,
@@ -81334,6 +81636,36 @@ function fileUrl(p) {
   return "file://" + (fwd.startsWith("/") ? "" : "/") + encodeURI(fwd).replace(/#/g, "%23");
 }
 var PRINT_STYLE = "<style>@media print {pre, blockquote, img, tr, .katex-display { break-inside: avoid; }pre, blockquote { -webkit-box-decoration-break: clone; box-decoration-break: clone; }h1, h2, h3, h4, h5, h6, p:has(+ pre), p:has(+ .table-box), p:has(+ ul), p:has(+ ol) { break-after: avoid; }body { overflow-wrap: break-word; }body :not(pre):not(.hljs) > code { color: #8a6914; }" + TABLE_STYLE + "}</style>\n";
+var LOCAL_LINKS_SCRIPT = `<script>(() => {
+  const clean = () => {
+    for (const a of document.querySelectorAll('a')) {
+      for (const name of ['href', 'xlink:href']) {
+        const href = a.getAttribute(name);
+        if (href === null || href.startsWith('#')) { continue; }
+        let local = true;
+        try { local = new URL(href, location.href).protocol === 'file:'; } catch { /* not a valid address */ }
+        if (local) { a.removeAttribute(name); }
+      }
+    }
+  };
+  clean();
+  addEventListener('beforeprint', clean); // links inside Mermaid diagrams
+})();</script>
+`;
+var LINK_STYLE = "<style>a:not([href]) { color: inherit; text-decoration: none; } .footnotes { font-size: 0.9em; }</style>\n";
+function documentTitle(data, tokens, mdFile) {
+  const fromMatter = fmString(data, "title")?.trim();
+  if (fromMatter) {
+    return fromMatter;
+  }
+  const heading2 = tokens.findIndex((t) => t.type === "heading_open" && t.level === 0);
+  const text2 = heading2 < 0 ? "" : (tokens[heading2 + 1].children || []).map((t) => ["text", "code_inline", "emoji", "math_inline"].includes(t.type) ? t.content : t.type === "softbreak" ? " " : "").join("").trim();
+  return text2 || import_path3.default.basename(mdFile);
+}
+function pageTemplate(template, mdFile) {
+  const name = lib_default().utils.escapeHtml(import_path3.default.basename(mdFile));
+  return transformTemplate(template).replace(/<span class='title'><\/span>/g, () => "<span>" + name + "</span>");
+}
 function textColumns(text2) {
   return Math.max(...text2.split("\n").map((line) => {
     let n = 0;
@@ -81368,11 +81700,11 @@ function markdownToHtmlDocument(mdFile, text2, settings, appRoot, opts = {}) {
     escapeHtml: lib_default().utils.escapeHtml
   }));
   const defaultImage = md.renderer.rules.image;
-  md.renderer.rules.image = function(tokens, idx, options, env, self2) {
-    const token = tokens[idx];
+  md.renderer.rules.image = function(tokens2, idx, options, env2, self2) {
+    const token = tokens2[idx];
     const i = token.attrIndex("src");
     token.attrs[i][1] = transformImageHref(token.attrs[i][1], type2, mdFile);
-    return defaultImage(tokens, idx, options, env, self2);
+    return defaultImage(tokens2, idx, options, env2, self2);
   };
   const sanitizeReport = { removedElements: [], strippedAttributes: [] };
   installSanitizeRules(md, settings.sanitize, sanitizeReport, (h) => transformHtmlBlock(h, mdFile));
@@ -81420,24 +81752,24 @@ function markdownToHtmlDocument(mdFile, text2, settings, appRoot, opts = {}) {
   if (mathEnabled) {
     md.use(import_markdown_it_katex.default, { enableBareBlocks: true, enableMathBlockInHtml: false });
     md.use(mathBracketsPlugin);
-    md.renderer.rules.math_inline = (tokens, idx) => renderMath(tokens[idx].content, tokens[idx].markup === "\\[", { macros });
-    md.renderer.rules.math_block = (tokens, idx) => renderMath(tokens[idx].content, true, { macros });
+    md.renderer.rules.math_inline = (tokens2, idx) => renderMath(tokens2[idx].content, tokens2[idx].markup === "\\[", { macros });
+    md.renderer.rules.math_block = (tokens2, idx) => renderMath(tokens2[idx].content, true, { macros });
     md.use(mathFencePlugin, { macros });
   }
   const defaultFence = md.renderer.rules.fence;
-  md.renderer.rules.fence = function(tokens, idx, options, env, self2) {
-    const token = tokens[idx];
+  md.renderer.rules.fence = function(tokens2, idx, options, env2, self2) {
+    const token = tokens2[idx];
     if (plantumlOn && token.info.trim().toLowerCase() === "plantuml") {
       return buildPlantumlImgTag(token.content, plantumlOptions.server);
     }
-    return defaultFence ? defaultFence(tokens, idx, options, env, self2) : self2.renderToken(tokens, idx, options);
+    return defaultFence ? defaultFence(tokens2, idx, options, env2, self2) : self2.renderToken(tokens2, idx, options);
   };
   const wideColumns = /* @__PURE__ */ new Set();
   for (const rule of ["fence", "code_block"]) {
     const render2 = md.renderer.rules[rule];
-    md.renderer.rules[rule] = function(tokens, idx, options, env, self2) {
-      const out = render2(tokens, idx, options, env, self2);
-      const columns = textColumns(tokens[idx].content);
+    md.renderer.rules[rule] = function(tokens2, idx, options, env2, self2) {
+      const out = render2(tokens2, idx, options, env2, self2);
+      const columns = textColumns(tokens2[idx].content);
       if (columns <= 50 || !/^<pre[^>]*><code/.test(out)) {
         return out;
       }
@@ -81448,8 +81780,14 @@ function markdownToHtmlDocument(mdFile, text2, settings, appRoot, opts = {}) {
   if (settings.include) {
     md.use(markdownItInclude, { root: import_path3.default.dirname(mdFile), throwError: false });
   }
+  md.use(alertsPlugin);
+  md.use(footnote_plugin);
+  md.renderer.rules.footnote_caption = (tokens2, idx) => "[" + (tokens2[idx].meta.id + 1) + "]";
+  md.inline.ruler.disable("footnote_inline");
   md.use(tableLayoutPlugin);
-  const body = md.render(matter.content);
+  const env = {};
+  const tokens = md.parse(matter.content, env);
+  const body = md.renderer.render(tokens, md.options, env);
   const includeErrorRe = /INCLUDE ERROR: (.+?)(?=<\/h1>|<\/p>|\n)/g;
   let m;
   while ((m = includeErrorRe.exec(body)) !== null) {
@@ -81459,7 +81797,7 @@ function markdownToHtmlDocument(mdFile, text2, settings, appRoot, opts = {}) {
   if (removed > 0) {
     warnings.push((opts.english ? "Unsafe HTML was removed: " : "Unsicheres HTML wurde entfernt: ") + [...sanitizeReport.removedElements, ...sanitizeReport.strippedAttributes].slice(0, 5).join(", "));
   }
-  let style = PRINT_STYLE + fitCodeStyle(wideColumns) + (buildStyleTags({
+  let style = PRINT_STYLE + fitCodeStyle(wideColumns) + LINK_STYLE + (buildStyleTags({
     includeDefaultStyles: settings.includeDefaultStyles,
     highlight: settings.highlight,
     highlightStyle: settings.highlightStyle,
@@ -81476,14 +81814,17 @@ function markdownToHtmlDocument(mdFile, text2, settings, appRoot, opts = {}) {
       return resolveHref(href, mdFile, true, void 0) || "";
     }
   }) || "");
+  if (body.includes('class="alert-title"')) {
+    style += ALERT_STYLE;
+  }
   if (body.includes('class="katex')) {
     style += opts.browser ? '<link rel="stylesheet" href="' + fileUrl(import_path3.default.join(appRoot, "styles", "katex", "katex.min.css")) + '">' : buildKatexStyleTag(appRoot);
   }
   const mermaidUrl = fileUrl(opts.mermaidFile || import_path3.default.join(appRoot, "node_modules", "mermaid", "dist", "mermaid.min.js"));
   const template = readFile(import_path3.default.join(appRoot, "template", "template.html"));
   const view = buildHtmlViewData({
-    content: body,
-    title: import_path3.default.basename(mdFile),
+    content: body + LOCAL_LINKS_SCRIPT,
+    title: md.utils.escapeHtml(documentTitle(matter.data, tokens, mdFile)),
     style,
     mermaidServer: mermaidUrl
   });
@@ -81537,9 +81878,12 @@ function render(mdFile, text2, assetsDir, o) {
     pdf: {
       landscape: o.landscape,
       displayHeaderFooter: o.headerFooter,
-      headerTemplate: transformTemplate(s.headerTemplate),
-      footerTemplate: transformTemplate(s.footerTemplate),
+      headerTemplate: pageTemplate(s.headerTemplate, mdFile),
+      footerTemplate: pageTemplate(s.footerTemplate, mdFile),
       printBackground: s.printBackground,
+      generateTaggedPDF: true,
+      generateDocumentOutline: true,
+      // headings as bookmarks
       scale: s.scale,
       paperWidth,
       paperHeight,

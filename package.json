@@ -1,7 +1,7 @@
 {
   "name": "md2pdf",
   "productName": "Markdown zu PDF",
-  "version": "0.0.4",
+  "version": "0.0.5",
   "description": "Markdown in PDF umwandeln - ohne VS Code",
   "main": "dist/main.js",
   "license": "MIT",
@@ -11,7 +11,8 @@
     "dist": "npm run build && electron-builder --win portable",
     "typecheck": "tsc -p .",
     "dist:win": "node build-win.mjs",
-    "build:plugin": "node build-plugin.mjs"
+    "build:plugin": "node build-plugin.mjs",
+    "test": "node --test test/pdf.test.mjs"
   },
   "dependencies": {
     "@vscode/markdown-it-katex": "^1.1.2",
@@ -22,6 +23,7 @@
     "markdown-it": "^14.1.1",
     "markdown-it-container": "^4.0.0",
     "markdown-it-emoji": "^3.0.0",
+    "markdown-it-footnote": "^4.1.0",
     "markdown-it-plantuml": "^1.4.1",
     "mermaid": "^11.4.0",
     "plantuml-encoder": "^1.4.0"
@@ -56,6 +58,7 @@
     "electron": "^45.6.2",
     "electron-builder": "^26.18.0",
     "esbuild": "^0.28.2",
+    "pdfjs-dist": "^6.5.438",
     "typescript": "^7.0.2"
   }
 }

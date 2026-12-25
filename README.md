@@ -52,7 +52,7 @@ Eigenständige Windows-App, die **Markdown-Dateien in PDF umwandelt** – ohne V
 Die Markdown-Engine stammt aus [vscode-markdown-pdf](https://github.com/yzane/vscode-markdown-pdf) (MIT, © yzane),
 daher sieht das Ergebnis genauso aus wie mit der Erweiterung.
 
-Unterstützt: GFM-Tabellen, Checkboxen, Syntax-Highlighting, Emoji, KaTeX-Formeln, Mermaid (offline), PlantUML (über einen PlantUML-Server, braucht Internet), `:::`-Container, Includes, YAML-Front-Matter.
+Unterstützt: Lesezeichen aus den Überschriften, GitHub-Hinweisboxen (`> [!NOTE]`), Fußnoten, GFM-Tabellen, Checkboxen, Syntax-Highlighting, Emoji, KaTeX-Formeln, Mermaid (offline), PlantUML (über einen PlantUML-Server, braucht Internet), `:::`-Container, Includes, YAML-Front-Matter.
 
 ### Benutzung
 

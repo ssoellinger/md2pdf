@@ -15,7 +15,9 @@ import { mathFencePlugin } from './core/markdown-it-math-fence';
 import { mathBracketsPlugin } from './core/markdown-it-math-brackets';
 import { renderMath } from './core/math-renderer';
 import { markdownItInclude } from './core/markdown-it-include';
+import markdownItFootnote from 'markdown-it-footnote';
 import { tableLayoutPlugin, TABLE_STYLE } from './table-layout';
+import { alertsPlugin, ALERT_STYLE } from './alerts';
 
 export interface Settings {
   breaks: boolean;
@@ -113,6 +115,43 @@ const PRINT_STYLE = '<style>@media print {' +
   'body :not(pre):not(.hljs) > code { color: #8a6914; }' +
   TABLE_STYLE +
   '}</style>\n';
+
+// Links to local files: the browser resolves them against the temporary HTML file, so the PDF
+// would contain a dead link and the name of the user's temp folder. Keep only their text.
+const LOCAL_LINKS_SCRIPT = `<script>(() => {
+  const clean = () => {
+    for (const a of document.querySelectorAll('a')) {
+      for (const name of ['href', 'xlink:href']) {
+        const href = a.getAttribute(name);
+        if (href === null || href.startsWith('#')) { continue; }
+        let local = true;
+        try { local = new URL(href, location.href).protocol === 'file:'; } catch { /* not a valid address */ }
+        if (local) { a.removeAttribute(name); }
+      }
+    }
+  };
+  clean();
+  addEventListener('beforeprint', clean); // links inside Mermaid diagrams
+})();</script>
+`;
+
+const LINK_STYLE = '<style>a:not([href]) { color: inherit; text-decoration: none; } .footnotes { font-size: 0.9em; }</style>\n';
+
+// PDF title: front matter, else the first heading, else the file name.
+function documentTitle(data: Record<string, unknown>, tokens: ReturnType<markdownIt['parse']>, mdFile: string): string {
+  const fromMatter = fmString(data, 'title')?.trim();
+  if (fromMatter) { return fromMatter; }
+  const heading = tokens.findIndex((t) => t.type === 'heading_open' && t.level === 0);
+  const text = heading < 0 ? '' : (tokens[heading + 1].children || [])
+    .map((t) => (['text', 'code_inline', 'emoji', 'math_inline'].includes(t.type) ? t.content : t.type === 'softbreak' ? ' ' : '')).join('').trim();
+  return text || path.basename(mdFile);
+}
+
+/** Header or footer for printing. Its title is the file name, not the title of the document. */
+export function pageTemplate(template: string, mdFile: string): string {
+  const name = markdownIt().utils.escapeHtml(path.basename(mdFile));
+  return utils.transformTemplate(template).replace(/<span class='title'><\/span>/g, () => '<span>' + name + '</span>');
+}
 
 // Width of the longest line in monospace columns (tab = 4, CJK and emoji = 2).
 function textColumns(text: string): number {
@@ -250,9 +289,15 @@ export function markdownToHtmlDocument(mdFile: string, text: string, settings: S
     md.use(markdownItInclude, { root: path.dirname(mdFile), throwError: false });
   }
 
+  md.use(alertsPlugin);
+  md.use(markdownItFootnote);
+  md.renderer.rules.footnote_caption = (tokens, idx) => '[' + (tokens[idx].meta.id + 1) + ']'; // not [1:1] when repeated
+  md.inline.ruler.disable('footnote_inline'); // x^[1] is not a footnote on GitHub either
   md.use(tableLayoutPlugin);
 
-  const body = md.render(matter.content);
+  const env = {};
+  const tokens = md.parse(matter.content, env);
+  const body = md.renderer.render(tokens, md.options, env);
 
   const includeErrorRe = /INCLUDE ERROR: (.+?)(?=<\/h1>|<\/p>|\n)/g;
   let m;
@@ -264,7 +309,7 @@ export function markdownToHtmlDocument(mdFile: string, text: string, settings: S
   }
 
   // Styles
-  let style = PRINT_STYLE + fitCodeStyle(wideColumns) + (utils.buildStyleTags({
+  let style = PRINT_STYLE + fitCodeStyle(wideColumns) + LINK_STYLE + (utils.buildStyleTags({
     includeDefaultStyles: settings.includeDefaultStyles,
     highlight: settings.highlight,
     highlightStyle: settings.highlightStyle,
@@ -279,6 +324,7 @@ export function markdownToHtmlDocument(mdFile: string, text: string, settings: S
       return utils.resolveHref(href, mdFile, true, undefined) || '';
     },
   }) || '');
+  if (body.includes('class="alert-title"')) { style += ALERT_STYLE; }
   if (body.includes('class="katex')) {
     style += opts.browser
       ? '<link rel="stylesheet" href="' + fileUrl(path.join(appRoot, 'styles', 'katex', 'katex.min.css')) + '">'
@@ -289,8 +335,8 @@ export function markdownToHtmlDocument(mdFile: string, text: string, settings: S
   const mermaidUrl = fileUrl(opts.mermaidFile || path.join(appRoot, 'node_modules', 'mermaid', 'dist', 'mermaid.min.js'));
   const template = utils.readFile(path.join(appRoot, 'template', 'template.html')) as string;
   const view = utils.buildHtmlViewData({
-    content: body,
-    title: path.basename(mdFile),
+    content: body + LOCAL_LINKS_SCRIPT,
+    title: md.utils.escapeHtml(documentTitle(matter.data, tokens, mdFile)),
     style,
     mermaidServer: mermaidUrl,
   });
@@ -319,13 +365,15 @@ const PAPER_INCHES: Record<string, { width: number; height: number }> = {
 };
 
 /** Builds Electron webContents.printToPDF() options from settings. */
-export function buildElectronPdfOptions(s: Settings): import('electron').PrintToPDFOptions {
+export function buildElectronPdfOptions(s: Settings, mdFile: string): import('electron').PrintToPDFOptions {
   return {
     landscape: s.orientation === 'landscape',
     displayHeaderFooter: s.displayHeaderFooter,
-    headerTemplate: utils.transformTemplate(s.headerTemplate),
-    footerTemplate: utils.transformTemplate(s.footerTemplate),
+    headerTemplate: pageTemplate(s.headerTemplate, mdFile),
+    footerTemplate: pageTemplate(s.footerTemplate, mdFile),
     printBackground: s.printBackground,
+    generateTaggedPDF: true,
+    generateDocumentOutline: true,
     scale: s.scale,
     pageRanges: s.pageRanges || undefined,
     pageSize: PAPER_INCHES[s.format] || (s.format as import('electron').PrintToPDFOptions['pageSize']),
