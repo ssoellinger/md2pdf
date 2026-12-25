@@ -249,10 +249,10 @@ var require_core = __commonJS({
         return name.replace("language:", "language-");
       }
       if (name.includes(".")) {
-        const pieces = name.split(".");
+        const pieces2 = name.split(".");
         return [
-          `${prefix}${pieces.shift()}`,
-          ...pieces.map((x, i) => `${x}${"_".repeat(i + 1)}`)
+          `${prefix}${pieces2.shift()}`,
+          ...pieces2.map((x, i) => `${x}${"_".repeat(i + 1)}`)
         ].join(" ");
       }
       return `${prefix}${name}`;
@@ -55224,7 +55224,7 @@ var require_katex = __commonJS({
             "\xEC": "\u0131\u0300"
           };
           class SymbolNode {
-            constructor(text2, height, depth, italic2, skew, width, classes, style) {
+            constructor(text2, height, depth, italic2, skew, width2, classes, style) {
               this.text = void 0;
               this.height = void 0;
               this.depth = void 0;
@@ -55239,7 +55239,7 @@ var require_katex = __commonJS({
               this.depth = depth || 0;
               this.italic = italic2 || 0;
               this.skew = skew || 0;
-              this.width = width || 0;
+              this.width = width2 || 0;
               this.classes = classes || [];
               this.style = style || {};
               this.maxFontSize = 0;
@@ -58977,20 +58977,20 @@ var require_katex = __commonJS({
             oiiintSize2: ["oiiintSize2", 1.98, 0.659]
           };
           const staticSvg = function(value, options) {
-            const [pathName, width, height] = svgData[value];
+            const [pathName, width2, height] = svgData[value];
             const path6 = new PathNode(pathName);
             const svgNode = new SvgNode([path6], {
-              "width": makeEm(width),
+              "width": makeEm(width2),
               "height": makeEm(height),
               // Override CSS rule `.katex svg { width: 100% }`
-              "style": "width:" + makeEm(width),
-              "viewBox": "0 0 " + 1e3 * width + " " + 1e3 * height,
+              "style": "width:" + makeEm(width2),
+              "viewBox": "0 0 " + 1e3 * width2 + " " + 1e3 * height,
               "preserveAspectRatio": "xMinYMin"
             });
             const span = makeSvgSpan(["overlay"], [svgNode], options);
             span.height = height;
             span.style.height = makeEm(height);
-            span.style.width = makeEm(width);
+            span.style.width = makeEm(width2);
             return span;
           };
           ;
@@ -59482,25 +59482,25 @@ var require_katex = __commonJS({
             /**
              * Create a Space node with width given in CSS ems.
              */
-            constructor(width) {
+            constructor(width2) {
               this.width = void 0;
               this.character = void 0;
-              this.width = width;
-              if (width >= 0.05555 && width <= 0.05556) {
+              this.width = width2;
+              if (width2 >= 0.05555 && width2 <= 0.05556) {
                 this.character = "\u200A";
-              } else if (width >= 0.1666 && width <= 0.1667) {
+              } else if (width2 >= 0.1666 && width2 <= 0.1667) {
                 this.character = "\u2009";
-              } else if (width >= 0.2222 && width <= 0.2223) {
+              } else if (width2 >= 0.2222 && width2 <= 0.2223) {
                 this.character = "\u2005";
-              } else if (width >= 0.2777 && width <= 0.2778) {
+              } else if (width2 >= 0.2777 && width2 <= 0.2778) {
                 this.character = "\u2005\u200A";
-              } else if (width >= -0.05556 && width <= -0.05555) {
+              } else if (width2 >= -0.05556 && width2 <= -0.05555) {
                 this.character = "\u200A\u2063";
-              } else if (width >= -0.1667 && width <= -0.1666) {
+              } else if (width2 >= -0.1667 && width2 <= -0.1666) {
                 this.character = "\u2009\u2063";
-              } else if (width >= -0.2223 && width <= -0.2222) {
+              } else if (width2 >= -0.2223 && width2 <= -0.2222) {
                 this.character = "\u205F\u2063";
-              } else if (width >= -0.2778 && width <= -0.2777) {
+              } else if (width2 >= -0.2778 && width2 <= -0.2777) {
                 this.character = "\u2005\u2063";
               } else {
                 this.character = null;
@@ -60353,10 +60353,10 @@ var require_katex = __commonJS({
             let accentBody;
             if (!group.isStretchy) {
               let accent2;
-              let width;
+              let width2;
               if (group.label === "\\vec") {
                 accent2 = staticSvg("vec", options);
-                width = svgData.vec[1];
+                width2 = svgData.vec[1];
               } else {
                 accent2 = makeOrd({
                   type: "textord",
@@ -60365,7 +60365,7 @@ var require_katex = __commonJS({
                 }, options, "textord");
                 accent2 = assertSymbolDomNode(accent2);
                 accent2.italic = 0;
-                width = accent2.width;
+                width2 = accent2.width;
                 if (accentBelow) {
                   clearance += accent2.depth;
                 }
@@ -60378,7 +60378,7 @@ var require_katex = __commonJS({
               }
               let left = skew;
               if (!accentFull) {
-                left -= width / 2;
+                left -= width2 / 2;
               }
               accentBody.style.left = makeEm(left);
               if (group.label === "\\textcircled") {
@@ -61471,20 +61471,20 @@ var require_katex = __commonJS({
             };
           };
           const makeInner = function(ch, height, options) {
-            const width = fontMetricsData["Size4-Regular"][ch.charCodeAt(0)] ? fontMetricsData["Size4-Regular"][ch.charCodeAt(0)][4] : fontMetricsData["Size1-Regular"][ch.charCodeAt(0)][4];
+            const width2 = fontMetricsData["Size4-Regular"][ch.charCodeAt(0)] ? fontMetricsData["Size4-Regular"][ch.charCodeAt(0)][4] : fontMetricsData["Size1-Regular"][ch.charCodeAt(0)][4];
             const path6 = new PathNode("inner", innerPath(ch, Math.round(1e3 * height)));
             const svgNode = new SvgNode([path6], {
-              "width": makeEm(width),
+              "width": makeEm(width2),
               "height": makeEm(height),
               // Override CSS rule `.katex svg { width: 100% }`
-              "style": "width:" + makeEm(width),
-              "viewBox": "0 0 " + 1e3 * width + " " + Math.round(1e3 * height),
+              "style": "width:" + makeEm(width2),
+              "viewBox": "0 0 " + 1e3 * width2 + " " + Math.round(1e3 * height),
               "preserveAspectRatio": "xMinYMin"
             });
             const span = makeSvgSpan([], [svgNode], options);
             span.height = height;
             span.style.height = makeEm(height);
-            span.style.width = makeEm(width);
+            span.style.width = makeEm(width2);
             return {
               type: "elem",
               elem: span
@@ -61643,16 +61643,16 @@ var require_katex = __commonJS({
               const viewBoxHeight = Math.round(realHeightTotal * 1e3);
               const pathStr = tallDelim(svgLabel, Math.round(midHeight * 1e3));
               const path6 = new PathNode(svgLabel, pathStr);
-              const width = makeEm(viewBoxWidth / 1e3);
+              const width2 = makeEm(viewBoxWidth / 1e3);
               const height = makeEm(viewBoxHeight / 1e3);
               const svg = new SvgNode([path6], {
-                "width": width,
+                "width": width2,
                 "height": height,
                 "viewBox": "0 0 " + viewBoxWidth + " " + viewBoxHeight
               });
               const wrapper = makeSvgSpan([], [svg], options);
               wrapper.height = viewBoxHeight / 1e3;
-              wrapper.style.width = width;
+              wrapper.style.width = width2;
               wrapper.style.height = height;
               stack.push({
                 type: "elem",
@@ -64376,7 +64376,7 @@ var require_katex = __commonJS({
               let {
                 parser
               } = _ref;
-              let width = {
+              let width2 = {
                 number: 0,
                 unit: "em"
               };
@@ -64401,7 +64401,7 @@ var require_katex = __commonJS({
                         alt = str2;
                         break;
                       case "width":
-                        width = sizeData(str2);
+                        width2 = sizeData(str2);
                         break;
                       case "height":
                         height = sizeData(str2);
@@ -64431,7 +64431,7 @@ var require_katex = __commonJS({
                 type: "includegraphics",
                 mode: parser.mode,
                 alt,
-                width,
+                width: width2,
                 height,
                 totalheight,
                 src
@@ -64443,15 +64443,15 @@ var require_katex = __commonJS({
               if (group.totalheight.number > 0) {
                 depth = calculateSize(group.totalheight, options) - height;
               }
-              let width = 0;
+              let width2 = 0;
               if (group.width.number > 0) {
-                width = calculateSize(group.width, options);
+                width2 = calculateSize(group.width, options);
               }
               const style = {
                 height: makeEm(height + depth)
               };
-              if (width > 0) {
-                style.width = makeEm(width);
+              if (width2 > 0) {
+                style.width = makeEm(width2);
               }
               if (depth > 0) {
                 style.verticalAlign = makeEm(-depth);
@@ -64472,8 +64472,8 @@ var require_katex = __commonJS({
               }
               node.setAttribute("height", makeEm(height + depth));
               if (group.width.number > 0) {
-                const width = calculateSize(group.width, options);
-                node.setAttribute("width", makeEm(width));
+                const width2 = calculateSize(group.width, options);
+                node.setAttribute("width", makeEm(width2));
               }
               node.setAttribute("src", group.src);
               return node;
@@ -65322,38 +65322,38 @@ var require_katex = __commonJS({
                 parser
               } = _ref;
               const shift = optArgs[0];
-              const width = assertNodeType(args[0], "size");
+              const width2 = assertNodeType(args[0], "size");
               const height = assertNodeType(args[1], "size");
               return {
                 type: "rule",
                 mode: parser.mode,
                 shift: shift && assertNodeType(shift, "size").value,
-                width: width.value,
+                width: width2.value,
                 height: height.value
               };
             },
             htmlBuilder(group, options) {
               const rule = makeSpan(["mord", "rule"], [], options);
-              const width = calculateSize(group.width, options);
+              const width2 = calculateSize(group.width, options);
               const height = calculateSize(group.height, options);
               const shift = group.shift ? calculateSize(group.shift, options) : 0;
-              rule.style.borderRightWidth = makeEm(width);
+              rule.style.borderRightWidth = makeEm(width2);
               rule.style.borderTopWidth = makeEm(height);
               rule.style.bottom = makeEm(shift);
-              rule.width = width;
+              rule.width = width2;
               rule.height = height + shift;
               rule.depth = -shift;
               rule.maxFontSize = height * 1.125 * options.sizeMultiplier;
               return rule;
             },
             mathmlBuilder(group, options) {
-              const width = calculateSize(group.width, options);
+              const width2 = calculateSize(group.width, options);
               const height = calculateSize(group.height, options);
               const shift = group.shift ? calculateSize(group.shift, options) : 0;
               const color = options.color && options.getColor() || "black";
               const rule = new MathNode("mspace");
               rule.setAttribute("mathbackground", color);
-              rule.setAttribute("width", makeEm(width));
+              rule.setAttribute("width", makeEm(width2));
               rule.setAttribute("height", makeEm(height));
               const wrapper = new MathNode("mpadded", [rule]);
               if (shift >= 0) {
@@ -72017,13 +72017,13 @@ function requireDumper() {
   function dropEndingNewline(string) {
     return string[string.length - 1] === "\n" ? string.slice(0, -1) : string;
   }
-  function foldString(string, width) {
+  function foldString(string, width2) {
     const lineRe = /(\n+)([^\n]*)/g;
     let result = (function() {
       let nextLF = string.indexOf("\n");
       nextLF = nextLF !== -1 ? nextLF : string.length;
       lineRe.lastIndex = nextLF;
-      return foldLine(string.slice(0, nextLF), width);
+      return foldLine(string.slice(0, nextLF), width2);
     })();
     let prevMoreIndented = string[0] === "\n" || string[0] === " ";
     let moreIndented;
@@ -72032,12 +72032,12 @@ function requireDumper() {
       const prefix = match2[1];
       const line = match2[2];
       moreIndented = line[0] === " ";
-      result += prefix + (!prevMoreIndented && !moreIndented && line !== "" ? "\n" : "") + foldLine(line, width);
+      result += prefix + (!prevMoreIndented && !moreIndented && line !== "" ? "\n" : "") + foldLine(line, width2);
       prevMoreIndented = moreIndented;
     }
     return result;
   }
-  function foldLine(line, width) {
+  function foldLine(line, width2) {
     if (line === "" || line[0] === " ") return line;
     const breakRe = / [^ ]/g;
     let match2;
@@ -72048,7 +72048,7 @@ function requireDumper() {
     let result = "";
     while (match2 = breakRe.exec(line)) {
       next = match2.index;
-      if (next - start > width) {
+      if (next - start > width2) {
         end = curr > start ? curr : next;
         result += "\n" + line.slice(start, end);
         start = end + 1;
@@ -72056,7 +72056,7 @@ function requireDumper() {
       curr = next;
     }
     result += "\n";
-    if (line.length - start > width && curr > start) {
+    if (line.length - start > width2 && curr > start) {
       result += line.slice(start, curr) + "\n" + line.slice(curr + 1);
     } else {
       result += line.slice(start);
@@ -81155,6 +81155,143 @@ function markdownItInclude(md, options) {
   });
 }
 
+// src/table-layout.ts
+var LONG_WORD = 14;
+var MAX_CHUNK = 24;
+var FONT = 14;
+var MIN_FONT = 8;
+var CELL_PADDING = 20;
+var TIGHT_PADDING = 10;
+function chunks(word) {
+  if (word.length <= LONG_WORD) {
+    return [word];
+  }
+  const out = [];
+  for (const part of word.match(/[^/.?&=_,:;)\]}>+-]*[/.?&=_,:;)\]}>+-]+|[^/.?&=_,:;)\]}>+-]+/g) || [word]) {
+    const last = out.length - 1;
+    if (last >= 0 && (out[last].length < 4 || part.length < 3) && out[last].length + part.length <= LONG_WORD) {
+      out[last] += part;
+    } else {
+      const chars = Array.from(part);
+      for (let i = 0; i < chars.length; i += MAX_CHUNK) {
+        out.push(chars.slice(i, i + MAX_CHUNK).join(""));
+      }
+    }
+  }
+  return out;
+}
+var KEEP = /\d{4}-\d{2}-\d{2}|\d+(?:[.,]\d+)?[ \u00a0]%/g;
+function pieces(text2) {
+  const out = [];
+  let pos = 0;
+  for (const m of text2.matchAll(KEEP)) {
+    const before = text2[m.index - 1] || " ";
+    const after = text2[m.index + m[0].length] || " ";
+    if (/[\w/.-]/.test(before) || /[\w/]/.test(after)) {
+      continue;
+    }
+    out.push({ text: text2.slice(pos, m.index), keep: false }, { text: m[0], keep: true });
+    pos = m.index + m[0].length;
+  }
+  out.push({ text: text2.slice(pos), keep: false });
+  return out;
+}
+function width(text2, code2, bold) {
+  let w = 0;
+  for (const c of text2) {
+    if (code2) {
+      w += 0.6;
+    } else if (/[iljtfr.,:;'|!()[\]\- ]/.test(c)) {
+      w += 0.34;
+    } else if (/[mwMW%]/.test(c)) {
+      w += 0.86;
+    } else if (/[A-ZÄÖÜ]/.test(c)) {
+      w += 0.66;
+    } else if (c.codePointAt(0) > 11904) {
+      w += 1.4;
+    } else {
+      w += 0.55;
+    }
+  }
+  return bold ? w * 1.07 : w;
+}
+function cellWidth(inline2, header) {
+  let max = 0;
+  let bold = header;
+  for (const t of inline2.children || []) {
+    if (t.type === "strong_open") {
+      bold = true;
+    } else if (t.type === "strong_close") {
+      bold = header;
+    } else if (t.type === "text" || t.type === "code_inline") {
+      const code2 = t.type === "code_inline";
+      for (const p of code2 ? [{ text: t.content, keep: false }] : pieces(t.content)) {
+        const words = p.keep ? [p.text] : p.text.split(/\s+/).flatMap(chunks);
+        for (const w of words) {
+          max = Math.max(max, width(w, code2, bold));
+        }
+      }
+    }
+  }
+  return max;
+}
+function tableLayoutPlugin(md) {
+  const escape3 = md.utils.escapeHtml;
+  const breakable = (text3) => text3.split(/(\s+)/).map((w) => chunks(w).map(escape3).join("<wbr>")).join("");
+  md.core.ruler.push("table_layout", (state) => {
+    let table2 = null;
+    let columns = [];
+    let column = 0;
+    let header = false;
+    for (const t of state.tokens) {
+      if (t.type === "table_open") {
+        table2 = t;
+        columns = [];
+      } else if (t.type === "tr_open") {
+        column = 0;
+      } else if (t.type === "th_open") {
+        header = true;
+      } else if (t.type === "td_open") {
+        header = false;
+      } else if (t.type === "th_close" || t.type === "td_close") {
+        column++;
+      } else if (t.type === "inline" && table2) {
+        columns[column] = Math.max(columns[column] || 0, cellWidth(t, header));
+        for (const c of t.children || []) {
+          c.meta = { ...c.meta, inTable: true };
+        }
+      } else if (t.type === "table_close" && table2) {
+        table2.meta = { ems: columns.reduce((a, b) => a + b, 0) * 1.03, columns: columns.length };
+        table2 = null;
+      }
+    }
+  });
+  const text2 = md.renderer.rules.text;
+  md.renderer.rules.text = (tokens, idx, options, env, self2) => {
+    if (!tokens[idx].meta?.inTable) {
+      return text2(tokens, idx, options, env, self2);
+    }
+    return pieces(tokens[idx].content).map((p) => p.keep ? '<span style="white-space:nowrap">' + escape3(p.text) + "</span>" : breakable(p.text)).join("");
+  };
+  const code2 = md.renderer.rules.code_inline;
+  md.renderer.rules.code_inline = (tokens, idx, options, env, self2) => {
+    if (!tokens[idx].meta?.inTable) {
+      return code2(tokens, idx, options, env, self2);
+    }
+    return "<code" + self2.renderAttrs(tokens[idx]) + ">" + breakable(tokens[idx].content) + "</code>";
+  };
+  md.renderer.rules.table_open = (tokens, idx, options, _env, self2) => {
+    const { ems, columns } = tokens[idx].meta;
+    const padding = columns * TIGHT_PADDING + 4;
+    const comfortable = Math.ceil(ems * FONT + columns * CELL_PADDING + 4);
+    const smallest = Math.ceil(ems * MIN_FONT + padding);
+    const box = '.table-box[data-min="' + smallest + '"] :is(td, th)';
+    return "<style>@media print { @container (max-width: " + comfortable + "px) { " + box + " { padding-inline: " + TIGHT_PADDING / 2 + "px !important; } } @container (max-width: " + smallest + "px) { " + box + ' { overflow-wrap: anywhere; } } }</style>\n<div class="table-box" data-min="' + smallest + '" style="container-type:inline-size;--ems:' + ems.toFixed(2) + ";--pad:" + padding + 'px">\n' + self2.renderToken(tokens, idx, options);
+  };
+  md.renderer.rules.table_close = (tokens, idx, options, _env, self2) => self2.renderToken(tokens, idx, options) + "</div>\n";
+}
+var TABLE_STYLE = ".table-box > table { font-size: clamp(" + MIN_FONT + "px, calc((100cqw - var(--pad)) / var(--ems)), " + FONT + "px); }";
+
 // src/converter.ts
 var DEFAULT_SETTINGS = {
   breaks: false,
@@ -81196,7 +81333,7 @@ function fileUrl(p) {
   const fwd = p.replace(/\\/g, "/");
   return "file://" + (fwd.startsWith("/") ? "" : "/") + encodeURI(fwd).replace(/#/g, "%23");
 }
-var PRINT_STYLE = "<style>@media print {pre, blockquote, img, tr, .katex-display { break-inside: avoid; }pre, blockquote { -webkit-box-decoration-break: clone; box-decoration-break: clone; }h1, h2, h3, h4, h5, h6 { break-after: avoid; }}</style>\n";
+var PRINT_STYLE = "<style>@media print {pre, blockquote, img, tr, .katex-display { break-inside: avoid; }pre, blockquote { -webkit-box-decoration-break: clone; box-decoration-break: clone; }h1, h2, h3, h4, h5, h6, p:has(+ pre), p:has(+ .table-box), p:has(+ ul), p:has(+ ol) { break-after: avoid; }body { overflow-wrap: break-word; }body :not(pre):not(.hljs) > code { color: #8a6914; }" + TABLE_STYLE + "}</style>\n";
 function textColumns(text2) {
   return Math.max(...text2.split("\n").map((line) => {
     let n = 0;
@@ -81311,6 +81448,7 @@ function markdownToHtmlDocument(mdFile, text2, settings, appRoot, opts = {}) {
   if (settings.include) {
     md.use(markdownItInclude, { root: import_path3.default.dirname(mdFile), throwError: false });
   }
+  md.use(tableLayoutPlugin);
   const body = md.render(matter.content);
   const includeErrorRe = /INCLUDE ERROR: (.+?)(?=<\/h1>|<\/p>|\n)/g;
   let m;

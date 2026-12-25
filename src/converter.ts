@@ -15,6 +15,7 @@ import { mathFencePlugin } from './core/markdown-it-math-fence';
 import { mathBracketsPlugin } from './core/markdown-it-math-brackets';
 import { renderMath } from './core/math-renderer';
 import { markdownItInclude } from './core/markdown-it-include';
+import { tableLayoutPlugin, TABLE_STYLE } from './table-layout';
 
 export interface Settings {
   breaks: boolean;
@@ -106,7 +107,11 @@ export interface ConvertResult {
 const PRINT_STYLE = '<style>@media print {' +
   'pre, blockquote, img, tr, .katex-display { break-inside: avoid; }' +
   'pre, blockquote { -webkit-box-decoration-break: clone; box-decoration-break: clone; }' +
-  'h1, h2, h3, h4, h5, h6 { break-after: avoid; }' +
+  'h1, h2, h3, h4, h5, h6, p:has(+ pre), p:has(+ .table-box), p:has(+ ul), p:has(+ ol) { break-after: avoid; }' +
+  'body { overflow-wrap: break-word; }' +
+  // Darker than the extension's #C9AE75, which is hard to read on paper.
+  'body :not(pre):not(.hljs) > code { color: #8a6914; }' +
+  TABLE_STYLE +
   '}</style>\n';
 
 // Width of the longest line in monospace columns (tab = 4, CJK and emoji = 2).
@@ -244,6 +249,8 @@ export function markdownToHtmlDocument(mdFile: string, text: string, settings: S
   if (settings.include) {
     md.use(markdownItInclude, { root: path.dirname(mdFile), throwError: false });
   }
+
+  md.use(tableLayoutPlugin);
 
   const body = md.render(matter.content);
 

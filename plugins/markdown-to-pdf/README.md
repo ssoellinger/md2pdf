@@ -6,7 +6,7 @@ Claude can improvise a PDF without a plugin, but then tools and layout differ fr
 
 - **Mermaid diagrams and KaTeX math**, rendered on your computer, also offline
 - **Clean page breaks:** code boxes, diagrams and images are not cut in two if they fit on a page
-- **Wide code and ASCII drawings** are scaled down to fit the page, as long as they stay readable
+- **Wide tables, code and ASCII drawings** are fitted to the page, so nothing is cut off at the edge
 - Tables, checkboxes, emoji, highlighted code, file includes and YAML front matter
 - **PlantUML diagrams** with a PlantUML server of your choice
 - Paper sizes A3, A4, A5, Letter and Legal, portrait or landscape, optional header and footer
