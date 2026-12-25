@@ -1,8 +1,8 @@
 {
   "name": "markdown-to-pdf",
   "displayName": "Markdown to PDF",
-  "version": "1.0.1",
-  "description": "Convert Markdown to PDF with Mermaid diagrams, KaTeX math and code highlighting. Uses your installed Chrome or Edge. No Python, Pandoc or LaTeX needed.",
+  "version": "1.0.2",
+  "description": "Turn Markdown into PDFs with the same clean layout every time, including Mermaid diagrams, KaTeX math and highlighted code. Runs locally with your installed Chrome or Edge, nothing else to install.",
   "author": { "name": "ssoellinger", "url": "https://github.com/ssoellinger" },
   "homepage": "https://github.com/ssoellinger/md2pdf",
   "repository": "https://github.com/ssoellinger/md2pdf",

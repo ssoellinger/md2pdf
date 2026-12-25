@@ -81197,6 +81197,30 @@ function fileUrl(p) {
   return "file://" + (fwd.startsWith("/") ? "" : "/") + encodeURI(fwd).replace(/#/g, "%23");
 }
 var PRINT_STYLE = "<style>@media print {pre, blockquote, img, tr, .katex-display { break-inside: avoid; }pre, blockquote { -webkit-box-decoration-break: clone; box-decoration-break: clone; }h1, h2, h3, h4, h5, h6 { break-after: avoid; }}</style>\n";
+function textColumns(text2) {
+  return Math.max(...text2.split("\n").map((line) => {
+    let n = 0;
+    for (const ch of line.trimEnd()) {
+      if (ch === "	") {
+        n += 4 - n % 4;
+      } else {
+        n += /[\u1100-\u115f\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\uff00-\uff60\u{1f300}-\u{1faff}]/u.test(ch) ? 2 : 1;
+      }
+    }
+    return n;
+  }));
+}
+function fitCodeStyle(columns) {
+  if (!columns.size) {
+    return "";
+  }
+  const charWidth = process.platform === "win32" ? 0.552 : 0.604;
+  const padding = 36;
+  return "<style>@media print { pre:has(> code[data-cols]) { container-type: inline-size; }" + [...columns].map((n) => {
+    const ems = (n * charWidth).toFixed(2);
+    return "@container (min-width: " + Math.ceil(n * charWidth * 9 + padding) + 'px) { pre > code[data-cols="' + n + '"] { display: block; font-size: min(14px, calc((100cqw - ' + padding + "px) / " + ems + ")); line-height: 1.357em; } }";
+  }).join("") + "}</style>\n";
+}
 function markdownToHtmlDocument(mdFile, text2, settings, appRoot, opts = {}) {
   const type2 = "pdf";
   const warnings = [];
@@ -81271,6 +81295,19 @@ function markdownToHtmlDocument(mdFile, text2, settings, appRoot, opts = {}) {
     }
     return defaultFence ? defaultFence(tokens, idx, options, env, self2) : self2.renderToken(tokens, idx, options);
   };
+  const wideColumns = /* @__PURE__ */ new Set();
+  for (const rule of ["fence", "code_block"]) {
+    const render2 = md.renderer.rules[rule];
+    md.renderer.rules[rule] = function(tokens, idx, options, env, self2) {
+      const out = render2(tokens, idx, options, env, self2);
+      const columns = textColumns(tokens[idx].content);
+      if (columns <= 50 || !/^<pre[^>]*><code/.test(out)) {
+        return out;
+      }
+      wideColumns.add(columns);
+      return out.replace("<code", '<code data-cols="' + columns + '"');
+    };
+  }
   if (settings.include) {
     md.use(markdownItInclude, { root: import_path3.default.dirname(mdFile), throwError: false });
   }
@@ -81284,7 +81321,7 @@ function markdownToHtmlDocument(mdFile, text2, settings, appRoot, opts = {}) {
   if (removed > 0) {
     warnings.push((opts.english ? "Unsafe HTML was removed: " : "Unsicheres HTML wurde entfernt: ") + [...sanitizeReport.removedElements, ...sanitizeReport.strippedAttributes].slice(0, 5).join(", "));
   }
-  let style = PRINT_STYLE + (buildStyleTags({
+  let style = PRINT_STYLE + fitCodeStyle(wideColumns) + (buildStyleTags({
     includeDefaultStyles: settings.includeDefaultStyles,
     highlight: settings.highlight,
     highlightStyle: settings.highlightStyle,

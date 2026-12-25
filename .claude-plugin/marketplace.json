@@ -6,7 +6,7 @@
     {
       "name": "markdown-to-pdf",
       "source": "./plugins/markdown-to-pdf",
-      "description": "Convert Markdown to PDF with Mermaid diagrams, KaTeX math and code highlighting. No Python, Pandoc or LaTeX needed."
+      "description": "Turn Markdown into PDFs with the same clean layout every time, including Mermaid diagrams, KaTeX math and highlighted code. Runs locally with your installed Chrome or Edge, nothing else to install."
     }
   ]
 }

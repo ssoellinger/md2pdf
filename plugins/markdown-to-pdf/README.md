@@ -1,8 +1,12 @@
 # Markdown to PDF for Claude Code
 
-Ask Claude to turn a Markdown file into a PDF. The conversion runs on your computer.
+Turn Markdown into PDFs with the same clean layout every time. Just ask Claude. The conversion runs on your computer.
+
+Claude can improvise a PDF without a plugin, but then tools and layout differ from one time to the next. This plugin always uses the same tested converter.
 
 - **Mermaid diagrams and KaTeX math**, rendered on your computer, also offline
+- **Clean page breaks:** code boxes, diagrams and images are not cut in two if they fit on a page
+- **Wide code and ASCII drawings** are scaled down to fit the page, as long as they stay readable
 - Tables, checkboxes, emoji, highlighted code, file includes and YAML front matter
 - **PlantUML diagrams** with a PlantUML server of your choice
 - Paper sizes A3, A4, A5, Letter and Legal, portrait or landscape, optional header and footer

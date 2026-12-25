@@ -109,6 +109,32 @@ const PRINT_STYLE = '<style>@media print {' +
   'h1, h2, h3, h4, h5, h6 { break-after: avoid; }' +
   '}</style>\n';
 
+// Width of the longest line in monospace columns (tab = 4, CJK and emoji = 2).
+function textColumns(text: string): number {
+  return Math.max(...text.split('\n').map((line) => {
+    let n = 0;
+    for (const ch of line.trimEnd()) {
+      if (ch === '\t') { n += 4 - (n % 4); }
+      else { n += /[\u1100-\u115f\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\uff00-\uff60\u{1f300}-\u{1faff}]/u.test(ch) ? 2 : 1; }
+    }
+    return n;
+  }));
+}
+
+// Shrinks the font of wide code boxes until the longest line fits, so that ASCII drawings
+// stay intact. Boxes that would need less than 9px keep the normal size and wrap.
+function fitCodeStyle(columns: Set<number>): string {
+  if (!columns.size) { return ''; }
+  const charWidth = process.platform === 'win32' ? 0.552 : 0.604; // Consolas / Menlo, DejaVu Sans Mono
+  const padding = 36;
+  return '<style>@media print { pre:has(> code[data-cols]) { container-type: inline-size; }' +
+    [...columns].map((n) => {
+      const ems = (n * charWidth).toFixed(2);
+      return '@container (min-width: ' + Math.ceil(n * charWidth * 9 + padding) + 'px) { pre > code[data-cols="' + n + '"] { ' +
+        'display: block; font-size: min(14px, calc((100cqw - ' + padding + 'px) / ' + ems + ')); line-height: 1.357em; } }';
+    }).join('') + '}</style>\n';
+}
+
 /**
  * Converts a markdown file's text to a complete, self-contained HTML document.
  * appRoot must contain styles/, template/, data/ and node_modules/.
@@ -202,6 +228,19 @@ export function markdownToHtmlDocument(mdFile: string, text: string, settings: S
     return defaultFence ? defaultFence(tokens, idx, options, env, self) : self.renderToken(tokens, idx, options);
   };
 
+  // Mark wide code boxes with their width for fitCodeStyle(). Narrow ones fit on every paper size.
+  const wideColumns = new Set<number>();
+  for (const rule of ['fence', 'code_block'] as const) {
+    const render = md.renderer.rules[rule]!;
+    md.renderer.rules[rule] = function (tokens, idx, options, env, self) {
+      const out = render(tokens, idx, options, env, self);
+      const columns = textColumns(tokens[idx].content);
+      if (columns <= 50 || !/^<pre[^>]*><code/.test(out)) { return out; }
+      wideColumns.add(columns);
+      return out.replace('<code', '<code data-cols="' + columns + '"');
+    };
+  }
+
   if (settings.include) {
     md.use(markdownItInclude, { root: path.dirname(mdFile), throwError: false });
   }
@@ -218,7 +257,7 @@ export function markdownToHtmlDocument(mdFile: string, text: string, settings: S
   }
 
   // Styles
-  let style = PRINT_STYLE + (utils.buildStyleTags({
+  let style = PRINT_STYLE + fitCodeStyle(wideColumns) + (utils.buildStyleTags({
     includeDefaultStyles: settings.includeDefaultStyles,
     highlight: settings.highlight,
     highlightStyle: settings.highlightStyle,
