@@ -29,7 +29,7 @@ claude plugin install markdown-to-pdf@ssoellinger-tools
 
 ## Requirements
 
-Node.js 18 or later and an installed Chrome, Edge or Chromium. The plugin is developed and tested on Windows. It is written for macOS and Linux too, but has not been tested there yet.
+Node.js 18 or later and an installed Chrome, Edge or Chromium. Every change is tested automatically on Windows, macOS and Linux.
 
 ## What the plugin runs, reads and sends
 
