@@ -1,0 +1,12 @@
+{
+  "name": "ssoellinger-tools",
+  "description": "Claude Code plugins by ssoellinger",
+  "owner": { "name": "ssoellinger" },
+  "plugins": [
+    {
+      "name": "ssoellinger-markdown-to-pdf",
+      "source": "./plugins/ssoellinger-markdown-to-pdf",
+      "description": "Convert Markdown to PDF with Mermaid, KaTeX math, PlantUML and code highlighting. No Python, Pandoc or LaTeX needed."
+    }
+  ]
+}

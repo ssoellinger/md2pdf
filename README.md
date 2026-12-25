@@ -35,6 +35,17 @@ Requires Windows 10 or 11. The small version uses the built-in Edge WebView2; a 
 
 The Markdown engine comes from the VS Code extension [Markdown PDF (vscode-markdown-pdf)](https://github.com/yzane/vscode-markdown-pdf) (MIT, © yzane).
 
+### Claude Code plugin
+
+Convert Markdown to PDF right from [Claude Code](https://code.claude.com). The plugin uses your installed Chrome, Edge or Chromium and needs Node.js 18+. It is tested on Windows; macOS and Linux should work but are untested.
+
+```sh
+claude plugin marketplace add ssoellinger/md2pdf
+claude plugin install ssoellinger-markdown-to-pdf@ssoellinger-tools
+```
+
+Then ask Claude, for example: "convert README.md to PDF". [More about the plugin](plugins/ssoellinger-markdown-to-pdf/README.md)
+
 ## Deutsch
 
 Eigenständige Windows-App, die **Markdown-Dateien in PDF umwandelt** – ohne VS Code, Pandoc oder LaTeX.
@@ -49,6 +60,10 @@ Unterstützt: GFM-Tabellen, Checkboxen, Syntax-Highlighting, Emoji, KaTeX-Formel
 - Papierformat, Ausrichtung, Kopf-/Fußzeile und Speicherort einstellen (wird gemerkt)
 - `.md`-Datei auf die `.exe` ziehen oder „Öffnen mit“ → wird direkt umgewandelt
 - Kommandozeile: `MarkdownZuPDF.exe --convert datei.md [weitere.md ...]`
+
+### Plugin für Claude Code
+
+Mit dem [Plugin](plugins/ssoellinger-markdown-to-pdf/README.md) wandelt Claude Code Markdown direkt in PDF um, zum Beispiel mit „mach aus README.md ein PDF“. Die Installationsbefehle stehen oben unter [Claude Code plugin](#claude-code-plugin).
 
 ### Zwei Varianten
 

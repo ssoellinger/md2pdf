@@ -90,6 +90,10 @@ function fileUrl(p: string): string {
 export interface ConvertOptions {
   // Browser build: no binary file reads, so emoji render as Unicode and KaTeX CSS is linked.
   browser?: boolean;
+  // Path of mermaid.min.js, if it is not in appRoot/node_modules.
+  mermaidFile?: string;
+  // Language of the warnings (default: German, like the app).
+  english?: boolean;
 }
 
 export interface ConvertResult {
@@ -199,7 +203,7 @@ export function markdownToHtmlDocument(mdFile: string, text: string, settings: S
   while ((m = includeErrorRe.exec(body)) !== null) { warnings.push(m[1]); }
   const removed = sanitizeReport.removedElements.length + sanitizeReport.strippedAttributes.length;
   if (removed > 0) {
-    warnings.push('Unsicheres HTML wurde entfernt: ' +
+    warnings.push((opts.english ? 'Unsafe HTML was removed: ' : 'Unsicheres HTML wurde entfernt: ') +
       [...sanitizeReport.removedElements, ...sanitizeReport.strippedAttributes].slice(0, 5).join(', '));
   }
 
@@ -226,7 +230,7 @@ export function markdownToHtmlDocument(mdFile: string, text: string, settings: S
   }
 
   // Mermaid is served locally so conversion also works offline.
-  const mermaidUrl = fileUrl(path.join(appRoot, 'node_modules', 'mermaid', 'dist', 'mermaid.min.js'));
+  const mermaidUrl = fileUrl(opts.mermaidFile || path.join(appRoot, 'node_modules', 'mermaid', 'dist', 'mermaid.min.js'));
   const template = utils.readFile(path.join(appRoot, 'template', 'template.html')) as string;
   const view = utils.buildHtmlViewData({
     content: body,

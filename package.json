@@ -10,7 +10,8 @@
     "start": "npm run build && electron .",
     "dist": "npm run build && electron-builder --win portable",
     "typecheck": "tsc -p .",
-    "dist:win": "node build-win.mjs"
+    "dist:win": "node build-win.mjs",
+    "build:plugin": "node build-plugin.mjs"
   },
   "dependencies": {
     "@vscode/markdown-it-katex": "^1.1.2",
