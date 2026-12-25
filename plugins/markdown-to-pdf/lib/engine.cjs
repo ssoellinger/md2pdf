@@ -81239,7 +81239,10 @@ function markdownToHtmlDocument(mdFile, text2, settings, appRoot, opts = {}) {
     settingsCloseMarker: settings.plantumlCloseMarker,
     server: settings.plantumlServer
   });
-  md.use(import_markdown_it_plantuml.default, plantumlOptions);
+  const plantumlOn = settings.plantumlServer !== "";
+  if (plantumlOn) {
+    md.use(import_markdown_it_plantuml.default, plantumlOptions);
+  }
   const mathFm = fmRecord(matter.data, "math") || {};
   const mathFmKatex = fmRecord(mathFm, "katex") || {};
   const mathEnabled = setBooleanValue(
@@ -81262,7 +81265,7 @@ function markdownToHtmlDocument(mdFile, text2, settings, appRoot, opts = {}) {
   const defaultFence = md.renderer.rules.fence;
   md.renderer.rules.fence = function(tokens, idx, options, env, self2) {
     const token = tokens[idx];
-    if (token.info.trim().toLowerCase() === "plantuml") {
+    if (plantumlOn && token.info.trim().toLowerCase() === "plantuml") {
       return buildPlantumlImgTag(token.content, plantumlOptions.server);
     }
     return defaultFence ? defaultFence(tokens, idx, options, env, self2) : self2.renderToken(tokens, idx, options);
@@ -81348,6 +81351,9 @@ function render(mdFile, text2, assetsDir, o) {
     english: true,
     mermaidFile: import_path4.default.join(assetsDir, "mermaid.min.js")
   });
+  if (!o.plantumlServer && /^\s*(@startuml|(`{3,}|~{3,})\s*plantuml)/im.test(text2)) {
+    warnings.push("PlantUML diagrams are shown as source text. Pass --plantuml-server <url> to render them");
+  }
   const [paperWidth, paperHeight] = PAPER[o.format];
   return {
     html,

@@ -5,7 +5,7 @@ import { build } from 'esbuild';
 import fs from 'fs';
 import path from 'path';
 
-const root = 'plugins/ssoellinger-markdown-to-pdf';
+const root = 'plugins/markdown-to-pdf';
 const lib = path.join(root, 'lib');
 const assets = path.join(root, 'assets');
 for (const d of [lib, assets]) { fs.rmSync(d, { recursive: true, force: true }); fs.mkdirSync(d, { recursive: true }); }

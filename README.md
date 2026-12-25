@@ -41,10 +41,10 @@ Convert Markdown to PDF right from [Claude Code](https://code.claude.com). The p
 
 ```sh
 claude plugin marketplace add ssoellinger/md2pdf
-claude plugin install ssoellinger-markdown-to-pdf@ssoellinger-tools
+claude plugin install markdown-to-pdf@ssoellinger-tools
 ```
 
-Then ask Claude, for example: "convert README.md to PDF". [More about the plugin](plugins/ssoellinger-markdown-to-pdf/README.md)
+Then ask Claude, for example: "convert README.md to PDF". [More about the plugin](plugins/markdown-to-pdf/README.md)
 
 ## Deutsch
 
@@ -63,7 +63,7 @@ Unterstützt: GFM-Tabellen, Checkboxen, Syntax-Highlighting, Emoji, KaTeX-Formel
 
 ### Plugin für Claude Code
 
-Mit dem [Plugin](plugins/ssoellinger-markdown-to-pdf/README.md) wandelt Claude Code Markdown direkt in PDF um, zum Beispiel mit „mach aus README.md ein PDF“. Die Installationsbefehle stehen oben unter [Claude Code plugin](#claude-code-plugin).
+Mit dem [Plugin](plugins/markdown-to-pdf/README.md) wandelt Claude Code Markdown direkt in PDF um, zum Beispiel mit „mach aus README.md ein PDF“. Die Installationsbefehle stehen oben unter [Claude Code plugin](#claude-code-plugin).
 
 ### Zwei Varianten
 

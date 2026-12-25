@@ -1,8 +1,8 @@
 {
-  "name": "ssoellinger-markdown-to-pdf",
-  "displayName": "Markdown to PDF by ssoellinger",
+  "name": "markdown-to-pdf",
+  "displayName": "Markdown to PDF",
   "version": "1.0.0",
-  "description": "Convert Markdown to PDF with Mermaid, KaTeX math, PlantUML and code highlighting. Uses your installed Chrome or Edge. No Python, Pandoc or LaTeX needed.",
+  "description": "Convert Markdown to PDF with Mermaid diagrams, KaTeX math and code highlighting. Uses your installed Chrome or Edge. No Python, Pandoc or LaTeX needed.",
   "author": { "name": "ssoellinger", "url": "https://github.com/ssoellinger" },
   "homepage": "https://github.com/ssoellinger/md2pdf",
   "repository": "https://github.com/ssoellinger/md2pdf",

@@ -19,7 +19,7 @@ Options:
   --format <size>           ${Object.keys(PAPER).join(', ')} (default: A4)
   --landscape               Landscape instead of portrait
   --no-header-footer        No file name, date and page numbers
-  --plantuml-server <url>   PlantUML server (default: https://www.plantuml.com/plantuml)
+  --plantuml-server <url>   Render PlantUML with this server (default: off, shown as source)
   --browser <path>          Browser to use (default: installed Chrome, Edge or Chromium)
   -h, --help                Show this help
 
@@ -27,7 +27,7 @@ An existing PDF with the same name is overwritten.`;
 
 function parseArgs(argv) {
   const o = { files: [], output: '', outputDir: '', format: 'A4', landscape: false, headerFooter: true,
-    plantumlServer: 'https://www.plantuml.com/plantuml', browser: '', help: false };
+    plantumlServer: '', browser: '', help: false };
   const args = [...argv];
   const value = (name) => {
     const v = args.shift();
@@ -49,7 +49,11 @@ function parseArgs(argv) {
       }
       case '--landscape': o.landscape = true; break;
       case '--no-header-footer': o.headerFooter = false; break;
-      case '--plantuml-server': o.plantumlServer = value(a).replace(/\/+$/, ''); break;
+      case '--plantuml-server': {
+        o.plantumlServer = value(a).replace(/\/+$/, '');
+        if (!/^https?:\/\//i.test(o.plantumlServer)) { throw new Error('--plantuml-server needs an http(s) address'); }
+        break;
+      }
       case '--browser': o.browser = value(a); break;
       default:
         if (a.startsWith('-')) { throw new Error(`Unknown option ${a}`); }

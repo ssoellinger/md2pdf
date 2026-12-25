@@ -160,7 +160,9 @@ export function markdownToHtmlDocument(mdFile: string, text: string, settings: S
     settingsCloseMarker: settings.plantumlCloseMarker,
     server: settings.plantumlServer,
   });
-  md.use(markdownItPlantuml, plantumlOptions);
+  // Without a server, PlantUML stays visible as source text.
+  const plantumlOn = settings.plantumlServer !== '';
+  if (plantumlOn) { md.use(markdownItPlantuml, plantumlOptions); }
 
   // Math (KaTeX)
   const mathFm = fmRecord(matter.data, 'math') || {};
@@ -186,7 +188,7 @@ export function markdownToHtmlDocument(mdFile: string, text: string, settings: S
   const defaultFence = md.renderer.rules.fence;
   md.renderer.rules.fence = function (tokens, idx, options, env, self) {
     const token = tokens[idx];
-    if (token.info.trim().toLowerCase() === 'plantuml') {
+    if (plantumlOn && token.info.trim().toLowerCase() === 'plantuml') {
       return utils.buildPlantumlImgTag(token.content, plantumlOptions.server);
     }
     return defaultFence ? defaultFence(tokens, idx, options, env, self) : self.renderToken(tokens, idx, options);

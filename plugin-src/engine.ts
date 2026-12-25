@@ -17,7 +17,7 @@ export interface RenderOptions {
   format: string;
   landscape: boolean;
   headerFooter: boolean;
-  plantumlServer: string;
+  plantumlServer: string; // empty = PlantUML is not rendered
 }
 
 /** assetsDir must contain styles/, template/ and mermaid.min.js. */
@@ -28,6 +28,9 @@ export function render(mdFile: string, text: string, assetsDir: string, o: Rende
     english: true,
     mermaidFile: path.join(assetsDir, 'mermaid.min.js'),
   });
+  if (!o.plantumlServer && /^\s*(@startuml|(`{3,}|~{3,})\s*plantuml)/im.test(text)) {
+    warnings.push('PlantUML diagrams are shown as source text. Pass --plantuml-server <url> to render them');
+  }
   const [paperWidth, paperHeight] = PAPER[o.format];
   return {
     html,
